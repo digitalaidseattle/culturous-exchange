@@ -60,3 +60,28 @@ describe('parseLocation', () => {
     });
 
 });
+
+// CEMT-355
+import { StudentUploader } from './StudentUploader';
+describe('StudentUploader.createProfile names', () => {
+    it('keeps first and last name separately and builds the full name', () => {
+        const fakeThis = {
+            profileService: { empty: () => ({}) },
+            timeWindowService: { mapTimeWindows: () => [] },
+        };
+        const dict = {
+            'first/given name in english': ' Emilio ',
+            'last/sur/family name in english': ' López Díaz ',
+            'your age (how old are you currently)': '16',
+            'email address': 'e@example.com',
+            'home city (and state if applicable)': 'Lima',
+            'home country:': 'Peru',
+            'gender': 'Male',
+            'please mark all times that would be possible for the online group session on the weekend (based in your time zone)': '',
+        };
+        const student = StudentUploader.prototype.createProfile.call(fakeThis, dict);
+        expect(student.first_name).toBe('Emilio');
+        expect(student.last_name).toBe('López Díaz');
+        expect(student.name).toBe('Emilio López Díaz');
+    });
+});

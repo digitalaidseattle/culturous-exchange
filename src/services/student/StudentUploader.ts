@@ -74,9 +74,13 @@ export class StudentUploader extends ProfileUploader<Student> {
             dict['home city (and state if applicable)'],
             dict['state']
         );
+        const firstName = dict['first/given name in english'].trim();
+        const lastName = dict['last/sur/family name in english'].trim();
         return {
             ...this.profileService.empty(),
-            name: dict['first/given name in english'].trim() + ' ' + dict['last/sur/family name in english'].trim(),
+            name: firstName + ' ' + lastName,
+            first_name: firstName,
+            last_name: lastName,
             age: Number.parseInt(dict['your age (how old are you currently)']),
             email: dict['email address'],
             city: location.city,

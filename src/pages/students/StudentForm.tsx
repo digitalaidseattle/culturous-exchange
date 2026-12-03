@@ -65,6 +65,10 @@ const StudentForm: React.FC<Props> = ({ student, fieldErrors, onChange }) => {
   const handleFieldChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = event.target;
     const next = { ...updated, [name]: value };
+    if (name === 'first_name' || name === 'last_name') {
+      // CEMT-355: keep the full name in step with its parts.
+      next.name = `${next.first_name ?? ''} ${next.last_name ?? ''}`.trim();
+    }
     setUpdated(next);
 
     console.log(name)
@@ -136,16 +140,28 @@ const StudentForm: React.FC<Props> = ({ student, fieldErrors, onChange }) => {
 
   return (
     <Box gap={1.5} display="flex" flexDirection="column">
-      <CETextInput
-        name="name"
-        value={updated.name || ''}
-        label={UI_STRINGS.FULL_NAME}
-        required={true}
-        type="text"
-        handleFieldChange={handleFieldChange}
-        isError={hasFieldError('name')}
-        errorText={getFieldError('name')}
-      />
+      <Box display="flex" gap={1} flexDirection={"row"}>
+        <CETextInput
+          name="first_name"
+          value={updated.first_name || ''}
+          label={UI_STRINGS.FIRST_NAME}
+          required={true}
+          type="text"
+          handleFieldChange={handleFieldChange}
+          isError={hasFieldError('first_name')}
+          errorText={getFieldError('first_name')}
+        />
+        <CETextInput
+          name="last_name"
+          value={updated.last_name || ''}
+          label={UI_STRINGS.LAST_NAME}
+          required={true}
+          type="text"
+          handleFieldChange={handleFieldChange}
+          isError={hasFieldError('last_name')}
+          errorText={getFieldError('last_name')}
+        />
+      </Box>
       <CETextInput
         name="email"
         value={updated.email || ''}

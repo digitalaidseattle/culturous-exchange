@@ -34,6 +34,8 @@ class CEStudentService extends CEProfileService<Student> {
         return {
             id: uuid(),
             name: '',
+            first_name: '',
+            last_name: '',
             email: '',
             city: '',
             state: '',

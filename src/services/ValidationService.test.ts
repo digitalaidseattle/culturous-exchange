@@ -115,3 +115,38 @@ describe("SpeadsheetValidationService", () => {
         expect(response.length).toBe(0);
     });
 });
+
+// CEMT-355
+import { FirstNameValidator, LastNameValidator, StudentValidationService } from "./ValidationService";
+describe("first and last name validation", () => {
+    it("requires a first name", () => {
+        const validator = new FirstNameValidator();
+        const student = { first_name: "  " } as Student;
+        let response = validator.validate(student);
+        expect(response.length).toBe(1);
+        expect(response[0].field).toBe('first_name');
+        expect(response[0].message).toBe('First name is required');
+        student.first_name = "Li";
+        response = validator.validate(student);
+        expect(response.length).toBe(0);
+    });
+    it("requires a last name", () => {
+        const validator = new LastNameValidator();
+        const student = {} as Student;
+        let response = validator.validate(student);
+        expect(response.length).toBe(1);
+        expect(response[0].field).toBe('last_name');
+        expect(response[0].message).toBe('Last name is required');
+        student.last_name = "Wu";
+        response = validator.validate(student);
+        expect(response.length).toBe(0);
+    });
+    it("validates students by first and last name instead of full name", () => {
+        const service = StudentValidationService.getInstance();
+        const fields = service.validate({ name: "Full Name Only", first_name: "", last_name: "", timeWindows: [] } as unknown as Student)
+            .map(e => e.field);
+        expect(fields).toContain('first_name');
+        expect(fields).toContain('last_name');
+        expect(fields).not.toContain('name');
+    });
+});

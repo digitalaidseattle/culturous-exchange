@@ -25,6 +25,25 @@ export class NameValidator implements Validator<CEProfile> {
   }
 }
 
+// CEMT-355: students have separate, mandatory first and last names.
+export class FirstNameValidator implements Validator<Student> {
+  validate(student: Student): ValidationError[] {
+    if ((student.first_name ?? '').trim().length === 0) {
+      return [{ isValid: false, field: 'first_name', message: UI_STRINGS.FIRST_NAME_REQUIRED }]
+    }
+    return []
+  }
+}
+
+export class LastNameValidator implements Validator<Student> {
+  validate(student: Student): ValidationError[] {
+    if ((student.last_name ?? '').trim().length === 0) {
+      return [{ isValid: false, field: 'last_name', message: UI_STRINGS.LAST_NAME_REQUIRED }]
+    }
+    return []
+  }
+}
+
 const EMAIL_REGEX = new RegExp('^[a-zA-Z0-9._]+@[a-zA-Z0-9-]+(\\.[a-zA-Z0-9]+)+$');
 export class EmailValidator implements Validator<CEProfile> {
   validate(profile: CEProfile): ValidationError[] {
@@ -151,7 +170,8 @@ class StudentValidationService extends ProfileValidationService<Student> {
   constructor() {
     super(
       {
-        'name': new NameValidator(),
+        'first_name': new FirstNameValidator(),
+        'last_name': new LastNameValidator(),
         'age': new AgeValidator(),
         'email': new EmailValidator(),
         'city': new CityValidator(),

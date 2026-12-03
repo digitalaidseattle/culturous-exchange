@@ -33,6 +33,8 @@ type CEProfile = Entity & {
 }
 
 type Student = CEProfile & {
+    first_name: string;
+    last_name: string;
     age: number | null;
     gender: string;
     anchor: boolean

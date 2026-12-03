@@ -14,6 +14,14 @@ const DEFAULT_SELECT = '*, timewindow(*)';
 function ENTITY_2_JSON(entity: Partial<Student>): any {
   const json = { ...entity };
   delete json.timeWindows;
+  // CEMT-355: name stays the full name, built from first and last name,
+  // so screens that show student.name need no change.
+  if (json.first_name !== undefined || json.last_name !== undefined) {
+    const fullName = `${json.first_name ?? ''} ${json.last_name ?? ''}`.trim();
+    if (fullName) {
+      json.name = fullName;
+    }
+  }
   return json;
 }
 
