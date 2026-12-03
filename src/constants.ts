@@ -104,7 +104,8 @@ export const UI_STRINGS = {
   UNABLE_TO_CREATE_COHORT: 'Unable to create new cohort',
   CANNOT_MOVE_FACILITATOR_TO_WAITLIST: 'Cannot move facilitator to waitlist',
   CANNOT_MOVE_STUDENT_TO_FACILITATORS: 'Cannot move student to facilitators',
-
+  NO_COUNTRY_DATA_AVAILABLE: 'No country data available',
+  
   // File uploader & lists
   DRAG_STUDENT_FILE: 'Drag the upload file here, or click to select the file',
   NAME_FIELD: 'Name:',

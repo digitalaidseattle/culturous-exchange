@@ -13,6 +13,7 @@ import { useMemo } from 'react';
 import { PieChart } from '@mui/x-charts/PieChart';
 
 import { Cohort } from '../../api/types';
+import { UI_STRINGS } from '../../constants';
 
 export const CountryChart: React.FC<{ cohort: Cohort }> = ({ cohort }) => {
 
@@ -27,8 +28,9 @@ export const CountryChart: React.FC<{ cohort: Cohort }> = ({ cohort }) => {
             .map(([country, count], id) => ({ id, label: country, value: count }));
     }, [cohort]);
 
-    return (countryData.length > 0 &&
-        <PieChart
+    return (countryData.length === 0
+        ? <p>{UI_STRINGS.NO_COUNTRY_DATA_AVAILABLE}</p>
+        : <PieChart
             series={[{ data: countryData, innerRadius: 30, paddingAngle: 1, cornerRadius: 3 }]}
             height={240}
             slotProps={{
