@@ -4,9 +4,8 @@
  * @copyright 2026 Digital Aid Seattle
  *
  */
+import { SupabaseConfiguration, SupabaseDAO } from '@digitalaidseattle/supabase';
 import { CETimeWindowDao } from './ceTimeWindowDao';
-import { getSupabaseClient } from './Configuration';
-import { SupabaseDao } from './SupabaseDao';
 import { Cohort, Student } from "./types";
 
 const DEFAULT_SELECT = '*, timewindow(*), enrollment(*, cohort(*))';
@@ -27,12 +26,12 @@ function JSON_2_ENTITY(json: any): EnrolledStudent {
   return student
 }
 
-class CEStudentListDao extends SupabaseDao<EnrolledStudent> {
+class CEStudentListDao extends SupabaseDAO<EnrolledStudent> {
   private static instance: CEStudentListDao;
 
   static getInstance() {
     if (!CEStudentListDao.instance) {
-      CEStudentListDao.instance = new CEStudentListDao(getSupabaseClient(), 'student', { select: DEFAULT_SELECT });
+      CEStudentListDao.instance = new CEStudentListDao(SupabaseConfiguration.getInstance().getSupabaseClient(), 'student', { select: DEFAULT_SELECT });
     }
     return CEStudentListDao.instance;
   }
