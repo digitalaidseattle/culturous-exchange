@@ -21,13 +21,14 @@ export const UI_STRINGS = {
   CLICK_TO_OPEN: 'Click to open',
 
   // Generic labels
-  GET_STARTED:'Get Started',
+  GET_STARTED: 'Get Started',
   NEXT: 'Next',
   BACK: 'Back',
   GENERATE_COHORT: 'Generate',
   STEP_COHORT_NAME: 'Enter a name for the cohort',
   STEP_UPLOAD_STUDENTS: 'Drop a file of students',
   STEP_GENERATE_COHORT: 'Generate the cohort and plan',
+  COHORT: 'Cohort',
   COHORT_NAME: 'Cohort Name',
   SPREADSHEET_UNREADABLE: 'The file could not be read as a spreadsheet.',
   SPREADSHEET_EMPTY: 'The spreadsheet has no rows.',
@@ -37,6 +38,7 @@ export const UI_STRINGS = {
   UNABLE_TO_VALIDATE_COHORT_NAME: 'Unable to validate cohort name.',
   SETTINGS: 'Settings',
   GROUP_SIZE: 'Group Size:',
+  GENERATION_METHOD: 'Generation Method',
   COUNTRIES: 'Countries: ',
   DURATION: 'Overlap (hr): ',
   NOT_AVAILABLE: 'N/A',
@@ -102,7 +104,8 @@ export const UI_STRINGS = {
   UNABLE_TO_CREATE_COHORT: 'Unable to create new cohort',
   CANNOT_MOVE_FACILITATOR_TO_WAITLIST: 'Cannot move facilitator to waitlist',
   CANNOT_MOVE_STUDENT_TO_FACILITATORS: 'Cannot move student to facilitators',
-
+  NO_COUNTRY_DATA_AVAILABLE: 'No country data available',
+  
   // File uploader & lists
   DRAG_STUDENT_FILE: 'Drag the upload file here, or click to select the file',
   NAME_FIELD: 'Name:',
@@ -179,6 +182,14 @@ export const SERVICE_ERRORS = {
   FAILED_INSERT_STUDENTS_FROM_EXCEL_FILE: 'Failed to insert students from Excel file'
 } as const;
 
+
+// Options for plan.optimization_style
+export const OPTIMIZATION_STYLES = [
+  { value: 'largest_first', label: 'Most Availability' },
+  { value: 'smallest_first', label: 'Least Availability' },
+  { value: 'random', label: 'Random' },
+  { value: 'balanced', label: 'Balanced Groups' }
+] as const;
 
 // Maximum number of students per group when generating plans
 export const MAX_GROUP_SIZE = 10;
