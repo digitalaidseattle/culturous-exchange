@@ -18,23 +18,23 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
-import React, { useState } from "react";
-import { CEProfile, Student, ValidationError } from "../api/types";
+import React, { useEffect, useState } from "react";
+import { CEProfile, Student } from "../api/types";
 import { UI_STRINGS } from '../constants';
-import StudentForm from "./StudentForm";
 import { CEStudentService } from "../services/student/CEStudentService";
+import StudentForm from "./StudentForm";
 
 
 const AddForm: React.FC<{
   profiles: CEProfile[],
-  onChange: (selected: string[]) => void
+  onChange: (result: { selected: string[], valid: boolean }) => void
 }> = ({ profiles, onChange }) => {
 
   const [selectedProfiles, setSelectedProfiles] = useState<string[]>([]);
   function handleChange(event: SelectChangeEvent<typeof selectedProfiles>) {
     const ids = event.target.value as unknown as string[];
     setSelectedProfiles(ids);
-    onChange(ids);
+    onChange({ selected: ids, valid: ids.length > 0 });
   }
 
   function findFacilitator(id: string) {
@@ -81,15 +81,29 @@ export const AddStudentModal: React.FC<Props> = ({
   onSubmit,
   profiles,
 }) => {
-  const [mode, setMode] = useState<string>('select');
+  const [mode, setMode] = useState<'select' | 'add'>('select');
+  const [disabled, setDisabled] = useState<boolean>(true);
+
   const [selectedProfiles, setSelectedProfiles] = useState<string[]>([]);
-
   const [newStudent, setNewStudent] = useState<Student>(CEStudentService.getInstance().empty());
-  const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);
 
-  function updateStudent(student: Student, validationErrors: ValidationError[]): void {
-    setNewStudent(student);
-    setValidationErrors(validationErrors);
+  useEffect(() => {
+    if (isOpen) {
+      setMode('select');
+      setSelectedProfiles([]);
+      setNewStudent(CEStudentService.getInstance().empty());
+      setDisabled(true);
+    }
+  }, [isOpen]);
+
+  function handleSelectStudents(result: { selected: string[]; valid: boolean; }): void {
+    setSelectedProfiles(result.selected);
+    setDisabled(!result.valid);
+  }
+
+  function updateStudent(result: { student: Student; valid: boolean; }): void {
+    setNewStudent(result.student);
+    setDisabled(!result.valid);
   }
 
   async function handleSubmit(event: React.FormEvent) {
@@ -100,7 +114,6 @@ export const AddStudentModal: React.FC<Props> = ({
     onSubmit(toAdd);
     setSelectedProfiles([]);
   }
-
 
   return (
     <React.Fragment>
@@ -118,7 +131,7 @@ export const AddStudentModal: React.FC<Props> = ({
               <Typography>Add students not assigned to a cohort</Typography>
             </Stack>
             <Collapse in={mode === 'select'} timeout="auto" unmountOnExit>
-              <AddForm profiles={profiles} onChange={ids => setSelectedProfiles(ids)} />
+              <AddForm profiles={profiles} onChange={handleSelectStudents} />
             </Collapse>
             <Divider>Or</Divider>
             <Stack direction={'row'} alignItems={'center'}>
@@ -130,7 +143,6 @@ export const AddStudentModal: React.FC<Props> = ({
             <Box sx={{ m: 2 }}>
               <StudentForm
                 student={newStudent}
-                fieldErrors={validationErrors}
                 showCohort={false}
                 onChange={updateStudent} />
             </Box>
@@ -142,6 +154,7 @@ export const AddStudentModal: React.FC<Props> = ({
             type="submit"
             color="primary"
             variant="contained"
+            disabled={disabled}
             onClick={handleSubmit}>{UI_STRINGS.SUBMIT}</Button>
         </DialogActions>
       </Dialog>

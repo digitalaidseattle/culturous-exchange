@@ -31,12 +31,11 @@ import { UI_STRINGS } from '../constants';
 
 interface Props {
   student: Student;
-  fieldErrors: ValidationError[],
   showCohort?: boolean,
-  onChange: (student: Student, validationErrors: ValidationError[]) => void;
+  onChange: (result: { student: Student; valid: boolean }) => void;
 }
 
-const StudentForm: React.FC<Props> = ({ student, fieldErrors, showCohort = true, onChange }) => {
+const StudentForm: React.FC<Props> = ({ student, showCohort = true, onChange }) => {
   const studentDao = CEStudentDao.getInstance();
   const validationService = StudentValidationService.getInstance();
   const timeSlotService = CETimeSlotService.getInstance();
@@ -50,9 +49,6 @@ const StudentForm: React.FC<Props> = ({ student, fieldErrors, showCohort = true,
     setUpdated(student)
   }, [student]);
 
-  useEffect(() => {
-    setErrors(fieldErrors);
-  }, [fieldErrors]);
 
   // Need to lookup which cohorts the student is assigned to
   useEffect(() => {
@@ -65,9 +61,10 @@ const StudentForm: React.FC<Props> = ({ student, fieldErrors, showCohort = true,
     const next = { ...updated, [name]: value };
     setUpdated(next);
 
-    console.log(name)
     const validationErrors = updateValidationErrors(next, name);
-    onChange(next, validationErrors);
+    setErrors(validationErrors);
+
+    onChange({ student: next, valid: validationErrors.length === 0 });
   }
 
   const handleAnchorChange = async (student: Student) => {
@@ -75,7 +72,7 @@ const StudentForm: React.FC<Props> = ({ student, fieldErrors, showCohort = true,
     setUpdated(next);
 
     // no changes to fieldErrors
-    onChange(next, fieldErrors);
+    onChange({ student: next, valid: errors.length === 0 });
   };
 
   const handleTimeSlotChange = (event: any) => {
@@ -103,7 +100,7 @@ const StudentForm: React.FC<Props> = ({ student, fieldErrors, showCohort = true,
     setUpdated(next);
 
     const validationErrors = updateValidationErrors(next, 'timeWindows');
-    onChange(next, validationErrors);
+    onChange({ student: next, valid: validationErrors.length === 0 });
   }
 
   const updateValidationErrors = (student: Student, field?: string): ValidationError[] => {
