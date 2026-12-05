@@ -9,7 +9,7 @@ import { v4 as uuid } from 'uuid';
 import { CEEnrollmentService } from "../../services/ceEnrollmentService";
 import { CEPlacementDao } from '../../api/cePlacementDao';
 import { CEPlanDao } from "../../api/cePlanDao";
-import { Cohort, Placement, Plan, Student } from "../../api/types";
+import { Cohort, OptimizationStyle, Placement, Plan, Student } from "../../api/types";
 import { SERVICE_ERRORS, UI_STRINGS } from '../../constants';
 import { CEPlacementService } from '../cePlacementService';
 import { CEGroupService } from "../group/ceGroupService";
@@ -37,7 +37,7 @@ class CEPlanService {
       avg_country_count: 0.0,
       avg_duration: 0.0,
       total_duration: 0.0,
-      optimization_style: 'country'
+      optimization_style: OptimizationStyle.Country
     } as Plan;
   }
 
