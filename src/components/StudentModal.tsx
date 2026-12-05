@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
-import { Student, ValidationError } from '../api/types';
+import { Student } from '../api/types';
 import StudentForm from './StudentForm';
 import { UI_STRINGS } from '../constants';
 import { StudentValidationService } from '../services/ValidationService';
@@ -17,11 +17,11 @@ const StudentModal: React.FC<Props> = ({ mode, student, open, onClose, onChange 
   const validationService = StudentValidationService.getInstance();
 
   const [updated, setUpdated] = useState<Student>(student);
-  const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);
+  const [valid, setValid] = useState<boolean>(false);
 
   useEffect(() => {
     if (open) {
-      setValidationErrors([]);
+      setValid(false);
     }
   }, [open]);
 
@@ -29,16 +29,17 @@ const StudentModal: React.FC<Props> = ({ mode, student, open, onClose, onChange 
     setUpdated(student);
   }, [student]);
 
-  function handleChange(updatedStudent: Student, validationErrors: ValidationError[]) {
-    setUpdated(updatedStudent);
-    setValidationErrors(validationErrors);
+  function handleChange(result: { student: Student; valid: boolean }) {
+    setUpdated(result.student);
+    setValid(result.valid);
   };
 
   function handleSubmit(): void {
     const errors = validationService.validate(updated);
-    setValidationErrors(errors);
     if (errors.length === 0) {
       onChange(updated);
+    } else {
+      setValid(false);
     }
   }
 
@@ -54,7 +55,6 @@ const StudentModal: React.FC<Props> = ({ mode, student, open, onClose, onChange 
         <DialogContent>
           <StudentForm
             student={updated}
-            fieldErrors={validationErrors}
             showCohort={mode === 'edit'}
             onChange={handleChange}
           />
@@ -65,7 +65,7 @@ const StudentModal: React.FC<Props> = ({ mode, student, open, onClose, onChange 
             type="submit"
             color="primary"
             variant="contained"
-            disabled={validationErrors.length > 0}
+            disabled={!valid}
             onClick={handleSubmit}
           >
             {UI_STRINGS.SUBMIT}
