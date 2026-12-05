@@ -91,8 +91,8 @@ export const StudentTable: React.FC = () => {
         setShowAddStudent(false);
       })
       .catch((err) => {
-        notifications.error(UI_STRINGS.ERROR_ADDING_STUDENTS);
-        console.error(err);
+        notifications.error(err.message || UI_STRINGS.ERROR_ADDING_STUDENTS);
+        console.error('Adding students failed:', err);
       })
   }
 

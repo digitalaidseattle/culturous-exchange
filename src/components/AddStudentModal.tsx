@@ -23,6 +23,8 @@ import { CEProfile, Student } from "../api/types";
 import { UI_STRINGS } from '../constants';
 import { CEStudentService } from "../services/student/CEStudentService";
 import StudentForm from "./StudentForm";
+import { StudentValidationService } from "../services/ValidationService";
+import { useNotifications } from "@digitalaidseattle/core";
 
 
 const AddForm: React.FC<{
@@ -81,6 +83,9 @@ export const AddStudentModal: React.FC<Props> = ({
   onSubmit,
   profiles,
 }) => {
+  const validationService = StudentValidationService.getInstance();
+  const notifications = useNotifications();
+
   const [mode, setMode] = useState<'select' | 'add'>('select');
   const [disabled, setDisabled] = useState<boolean>(true);
 
@@ -108,11 +113,25 @@ export const AddStudentModal: React.FC<Props> = ({
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault(); // prevent form from refreshing the page
-    const toAdd = mode === 'select'
-      ? profiles.filter(prof => selectedProfiles.includes(prof.id as string))
-      : [await CEStudentService.getInstance().save(newStudent)]
-    onSubmit(toAdd);
-    setSelectedProfiles([]);
+    if (mode === 'select') {
+      const profilesToAdd = profiles.filter(prof => selectedProfiles.includes(prof.id as string));
+      onSubmit(profilesToAdd);
+      setSelectedProfiles([]);
+      return profilesToAdd;
+    } else {
+      const errors = validationService.validate(newStudent);
+      if (errors.length > 0) {
+        const errorMessage = errors.map(e => e.message).join('. \n');
+        notifications.error(errorMessage);
+        console.error('Adding student failed:', errors);
+      } else {
+        throw new Error('woot');
+        // const savedStudent = await CEStudentService.getInstance().save(newStudent);
+        // onSubmit([savedStudent]);
+        // setSelectedProfiles([]);
+        // return [savedStudent];
+      }
+    }
   }
 
   return (
