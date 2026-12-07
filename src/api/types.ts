@@ -30,6 +30,7 @@ type CEProfile = Entity & {
     timeWindows?: TimeWindow[];
     bio?: string;
     avatar_url?: string;
+    cohorts?: Cohort[];
 }
 
 type Student = CEProfile & {
