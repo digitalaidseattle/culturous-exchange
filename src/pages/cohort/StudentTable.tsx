@@ -301,6 +301,13 @@ export const StudentTable: React.FC = () => {
             rowSelectionModel={rowSelectionModel}
             onRowSelectionModelChange={setRowSelectionModel}
             disableRowSelectionOnClick={true}
+
+            sx={{
+              '& .MuiDataGrid-cell': {
+                display: 'flex',
+                alignItems: 'center',
+              },
+            }}
           />
         }
         <ConfirmationDialog
