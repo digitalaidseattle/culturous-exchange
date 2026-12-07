@@ -6,30 +6,16 @@ import { describe, expect, it, vi } from 'vitest';
 import { CEStudentDao } from '../api/ceStudentDao';
 import { CEPlacementService } from './cePlacementService';
 
-// Mock supabase client chain used in updatePlacement
-vi.mock('../api/Configuration', () => {
-  const single = vi.fn(() => Promise.resolve({ data: { plan_id: 'plan1', student_id: 'student1', anchor: true }, error: null }));
-  const select = vi.fn(() => ({ single }));
-  const eq2 = vi.fn(() => ({ select }));
-  const eq1 = vi.fn(() => ({ eq: eq2 }));
-  const update = vi.fn(() => ({ eq: eq1 }));
-  const from = vi.fn(() => ({ update }));
-  const supabaseClient = { from };
-  return { getSupabaseClient: () => supabaseClient, setConfiguration: vi.fn() };
-});
-
-vi.mock('./ceStudentService', () => {
-  return {
-    studentService: {
-      update: vi.fn(() => Promise.resolve({ id: 'student1', anchor: true })),
-      mapJson: vi.fn()
-    }
-  };
-});
+import { CEPlacementDao } from '../api/cePlacementDao';
+import { Placement } from '../api/types';
 
 class PlacementFixture {
 
   async runUpdate() {
+    vi.spyOn(CEPlacementDao.getInstance(), 'updatePlacement')
+      .mockResolvedValue({ plan_id: 'plan1', student_id: 'student1', anchor: true } as Placement);
+    vi.spyOn(CEStudentDao.getInstance(), 'update')
+      .mockResolvedValue({ id: 'student1', anchor: true } as any);
     return CEPlacementService.getInstance().updatePlacement('plan1', 'student1', { anchor: true });
   }
 

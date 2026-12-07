@@ -1,16 +1,20 @@
-
 import { vi } from 'vitest';
 
-vi.mock('@digitalaidseattle/supabase', () => ({
-  createClient: vi.fn(() => ({
+// DAOs pull their client from SupabaseConfiguration; tests stub the calls they need.
+vi.mock('@digitalaidseattle/supabase', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@digitalaidseattle/supabase')>();
+  const supabaseClient = {
     auth: {
       signInWithOAuth: vi.fn(),
-      // etc.
-    }
-  })),
-}));
-
-// DAOs pull their client from the app Configuration; tests stub the calls they need.
-import { SupabaseClient } from '@supabase/supabase-js';
-import { setConfiguration } from './src/api/Configuration';
-setConfiguration({ supabaseClient: {} as SupabaseClient });
+    },
+    from: vi.fn(),
+  };
+  return {
+    ...actual,
+    createClient: vi.fn(() => supabaseClient),
+    SupabaseConfiguration: {
+      getInstance: () => ({ supabaseClient, getSupabaseClient: () => supabaseClient }),
+      props: vi.fn(),
+    },
+  };
+});
