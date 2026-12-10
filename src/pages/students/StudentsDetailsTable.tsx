@@ -6,7 +6,8 @@
  */
 import { useContext, useEffect, useState } from 'react';
 
-import { Button } from '@mui/material';
+import { Button, Link, Typography } from '@mui/material';
+import { Link as RouterLink } from 'react-router-dom';
 import {
   DataGrid,
   getGridNumericOperators,
@@ -159,10 +160,25 @@ const StudentsDetailsTable: React.FC = () => {
       width: 150,
       // Cohort names come from the nested enrollment(*, cohort(*)) select; a student may be in several cohorts.
       renderCell: (params: GridRenderCellParams) => {
-        return (params.row.cohorts ?? [])
-          .map((cohort: any) => cohort.name)
-          .filter((name: string) => !!name)
-          .join(', ');
+        return (params.row.cohorts ?? []).length === 0
+          ? <Typography color="textSecondary">{UI_STRINGS.NO_COHORT}</Typography>
+          : <Typography>
+            {(params.row.cohorts ?? [])
+              .filter((cohort: any) => !!cohort.name)
+              .map((cohort: any, idx: number) => (
+                <span key={cohort.id}>
+                  {idx > 0 && ', '}
+                  <Link
+                    component={RouterLink}
+                    to={`/cohort/${cohort.id}`}
+                    underline="hover"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {cohort.name}
+                  </Link>
+                </span>
+              ))}
+          </Typography>
       },
       // Not a column on the student table, so server-side sort/filter can't use it.
       filterable: false,
@@ -279,6 +295,12 @@ const StudentsDetailsTable: React.FC = () => {
               preferences: false,
               timeWindows: false,
             },
+          },
+        }}
+        sx={{
+          '& .MuiDataGrid-cell': {
+            display: 'flex',
+            alignItems: 'center',
           },
         }}
         rowCount={pageInfo.totalRowCount}

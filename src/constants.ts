@@ -79,6 +79,7 @@ export const UI_STRINGS = {
   TOTAL_DURATION: 'Total Plan Overlap',
   AVG_COUNTRY_COUNT: 'Avg. Countries/Group',
   AVG_DURATION: 'Avg. Overlap/Group',
+  NO_COHORT: 'not assigned',
 
   // Tooltips
   SELECT_TIMELINE_VIEW: 'Select timeline view',
