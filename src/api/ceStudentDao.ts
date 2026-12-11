@@ -14,6 +14,7 @@ const DEFAULT_SELECT = '*, timewindow(*)';
 function ENTITY_2_JSON(entity: Partial<Student>): any {
   const json = { ...entity };
   delete json.timeWindows;
+  delete json.cohorts;
   return json;
 }
 
