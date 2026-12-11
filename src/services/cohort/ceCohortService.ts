@@ -39,17 +39,11 @@ class CECohortService {
         const created = await planService.create(cohort);
         const hydrated = await planDao.getById(created.id!);
         const seeded = await planGenerator.run(hydrated!);
-        console.log('seeded', seeded)
         return planService.save(seeded);
     }
 
     async nameExists(name: string): Promise<boolean> {
-        console.log(name)
-        return CECohortDao.getInstance().nameExists(name)
-            .then(bb => {
-                console.log(name, bb)
-                return bb;
-            })
+        return CECohortDao.getInstance().nameExists(name);
     }
 
 }

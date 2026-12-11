@@ -10,7 +10,7 @@ import { v4 as uuid } from 'uuid';
 import { planEvaluator } from './planEvaluator';
 import { CEGroupService } from '../group/ceGroupService';
 import { CETimeWindowService } from '../time/ceTimeWindowService';
-import { Group, Placement, Plan, TimeWindow } from '../../api/types';
+import { Group, OptimizationStyle, Placement, Plan, TimeWindow } from '../../api/types';
 import { MAX_GROUP_SIZE } from '../../constants';
 import { CEPlanDao } from '../../api/cePlanDao';
 import { CEPlacementService } from '../cePlacementService';
@@ -120,17 +120,40 @@ class PlanGenerator {
       return results;
     } else {
       switch (plan.optimization_style) {
-        case 'smallest_first':
+        case OptimizationStyle.Country:
+          return this.getLeastCountryOverlap(overlapResults, placement);
+        case OptimizationStyle.SmallestFirst:
           return this.getSmallestOverlap(overlapResults);
-        case 'largest_first':
+        case OptimizationStyle.LargestFirst:
           return this.getLargestOverlap(overlapResults)
-        case 'balanced':
+        case OptimizationStyle.Balanced:
           return this.getSmallestGroup(overlapResults)
-        case 'random':
+        case OptimizationStyle.Random:
         default:
           return this.getRandom(overlapResults)
       }
     }
+  }
+
+  getLeastCountryOverlap(overlapResults: OverlapResult[], placement: Placement): OverlapResult | null {
+    const country = placement.student!.country.toLowerCase();
+
+    const hasCountry = (r: OverlapResult) =>
+      (r.group.placements ?? []).some(p => p.student!.country.toLowerCase() === country);
+    const groupSize = (r: OverlapResult) => r.group.placements?.length ?? 0;
+
+    const sortedResults = overlapResults
+      .sort((a, b) => {
+        // 1. favor groups without the placement's country
+        const countryDiff = Number(hasCountry(a)) - Number(hasCountry(b));
+        if (countryDiff !== 0) {
+          return countryDiff;
+        } else {
+          // 2. favor smaller groups
+          return groupSize(a) - groupSize(b);
+        }
+      })
+    return sortedResults.length > 0 ? sortedResults[0] : null;
   }
 
   getSmallestGroup(overlapResults: OverlapResult[]): OverlapResult | null {

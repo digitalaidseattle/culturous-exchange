@@ -63,9 +63,7 @@ const DetailsTable: React.FC = () => {
         pageSize: paginationModel.pageSize,
         sortField: sortModel.length === 0 ? 'name' : sortModel[0].field,
         sortDirection: sortModel.length === 0 ? 'asc' : sortModel[0].sort,
-        filterField: filterModel.items.length > 0 ? filterModel.items[0].field : undefined,
-        filterOperator: filterModel.items.length > 0 ? filterModel.items[0].operator : undefined,
-        filterValue: filterModel.items.length > 0 ? filterModel.items[0].value : undefined,
+        filterModel: filterModel
       } as QueryModel;
       facilitatorDao
         .find(queryModel)

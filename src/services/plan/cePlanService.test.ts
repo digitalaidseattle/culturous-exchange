@@ -10,22 +10,6 @@ import { CEPlacementDao } from "../../api/cePlacementDao";
 import { CEPlanDao } from "../../api/cePlanDao";
 import { Group, Placement, Plan } from "../../api/types";
 
-vi.mock("./cePlacementService", () => {
-    return {
-        placementService: {
-            mapJson: vi.fn()
-        }
-    };
-});
-
-vi.mock("./ceGroupService", () => {
-    return {
-        groupService: {
-            mapJson: vi.fn()
-        }
-    };
-});
-
 describe("planService", () => {
     const groupDao = CEGroupDao.getInstance();
     const planDao = CEPlanDao.getInstance();
@@ -49,10 +33,10 @@ describe("planService", () => {
         const placement2 = { group_id: null } as Placement;
         const group = { id: "group1" } as Group;
 
-        (placementDao.mapJson as ReturnType<typeof vi.fn>)
+        vi.spyOn(placementDao, 'mapJson')
             .mockReturnValueOnce(placement1)
             .mockReturnValueOnce(placement2);
-        (groupDao.mapJson as ReturnType<typeof vi.fn>).mockReturnValue(group);
+        vi.spyOn(groupDao, 'mapJson').mockReturnValue(group);
 
         const result = planDao.mapJson(json);
         expectTypeOf(result).toMatchTypeOf<Plan>();

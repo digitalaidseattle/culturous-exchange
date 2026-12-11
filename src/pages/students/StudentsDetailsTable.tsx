@@ -26,7 +26,7 @@ import { Student } from '../../api/types';
 import DisplayTimeWindow from '../../components/DisplayTimeWindow';
 import { TimeSlots } from '../../components/TimeSlots';
 import { DEFAULT_TABLE_PAGE_SIZE, SERVICE_ERRORS, UI_STRINGS } from '../../constants';
-import StudentModal from './StudentModal';
+import StudentModal from '../../components/StudentModal';
 import { CEStudentService } from '../../services/student/CEStudentService';
 import { CEStudentListDao, EnrolledStudent } from '../../api/ceStudentListDao';
 
@@ -60,11 +60,9 @@ const StudentsDetailsTable: React.FC = () => {
         pageSize: paginationModel.pageSize,
         sortField: sortModel.length === 0 ? 'name' : sortModel[0].field,
         sortDirection: sortModel.length === 0 ? 'asc' : sortModel[0].sort,
-        filterField: filterModel.items.length > 0 ? filterModel.items[0].field : undefined,
-        filterOperator: filterModel.items.length > 0 ? filterModel.items[0].operator : undefined,
-        filterValue: filterModel.items.length > 0 ? filterModel.items[0].value : undefined,
+        filterModel: filterModel
       } as QueryModel;
-     listDao
+      listDao
         .find(queryModel)
         .then((pi) => setPageInfo(pi))
         .catch((err) => console.error(err))
