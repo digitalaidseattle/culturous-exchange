@@ -1,3 +1,4 @@
+import { OptimizationStyle } from "./api/types";
 
 export const UI_STRINGS = {
   // Buttons & actions
@@ -185,10 +186,11 @@ export const SERVICE_ERRORS = {
 
 // Options for plan.optimization_style
 export const OPTIMIZATION_STYLES = [
-  { value: 'largest_first', label: 'Most Availability' },
-  { value: 'smallest_first', label: 'Least Availability' },
-  { value: 'random', label: 'Random' },
-  { value: 'balanced', label: 'Balanced Groups' }
+  { value: OptimizationStyle.Country, label: 'Country Balanced' },
+  { value: OptimizationStyle.LargestFirst, label: 'Most Availability' },
+  { value: OptimizationStyle.SmallestFirst, label: 'Least Availability' },
+  { value: OptimizationStyle.Random, label: 'Random' },
+  { value: OptimizationStyle.Balanced, label: 'Balanced Groups' }
 ] as const;
 
 // Maximum number of students per group when generating plans

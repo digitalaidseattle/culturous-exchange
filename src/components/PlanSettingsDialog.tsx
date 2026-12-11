@@ -17,7 +17,7 @@ import {
   Typography
 } from "@mui/material";
 import React, { useState } from "react";
-import { Plan } from "../api/types";
+import { OptimizationStyle, Plan } from "../api/types";
 import { OPTIMIZATION_STYLES, UI_STRINGS } from '../constants';
 
 interface Props {
@@ -55,7 +55,7 @@ const PlanSettingsDialog: React.FC<Props> = ({
     });
   }
 
-  function handleOptimizationStyleChange(event: SelectChangeEvent<string>): void {
+  function handleOptimizationStyleChange(event: SelectChangeEvent<OptimizationStyle>): void {
     setUpdatedPlan({
       ...updatedPlan,
       optimization_style: event.target.value
@@ -130,7 +130,7 @@ const PlanSettingsDialog: React.FC<Props> = ({
                 labelId="optimization-style-label"
                 id="optimization-style"
                 label={UI_STRINGS.GENERATION_METHOD}
-                value={updatedPlan.optimization_style ?? 'largest_first'}
+                value={updatedPlan.optimization_style ?? OptimizationStyle.Country}
                 onChange={handleOptimizationStyleChange}
               >
                 {OPTIMIZATION_STYLES.map(option => (
