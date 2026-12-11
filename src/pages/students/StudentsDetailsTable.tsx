@@ -61,7 +61,13 @@ const StudentsDetailsTable: React.FC = () => {
         pageSize: paginationModel.pageSize,
         sortField: sortModel.length === 0 ? 'name' : sortModel[0].field,
         sortDirection: sortModel.length === 0 ? 'asc' : sortModel[0].sort,
-        filterModel: filterModel
+        filterModel: {
+          ...filterModel,
+          items: filterModel.items.map((item) => ({
+            ...item,
+            field: item.field === 'name' ? 'display_name' : item.field
+          }))
+        }
       } as QueryModel;
       listDao
         .find(queryModel)
