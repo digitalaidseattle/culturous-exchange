@@ -45,7 +45,7 @@ If the user pasted a link, read it with `gh pr view <n> --json title,body,files,
 2. `npm install` if `package.json`/lockfile changed.
 3. Verify `.env.local` exists and has the three required variable *names* (check names only, never print values).
 4. If migrations changed, tell the user exactly which files must be applied to the target DB and **wait for confirmation**. You do not apply them to a shared DB yourself without approval.
-5. Run `node qa-smoke.mjs` if available, for a read-only DB check.
+5. Run `node docs/qa/qa-smoke.mjs`, for a read-only DB check.
 6. Start the app: `npm run dev` in the background (port 3000), and confirm it responds.
 
 ## Step 3: Generate test data
@@ -71,7 +71,7 @@ Show the plan to the user and get a go-ahead before long execution.
 
 - **Automated first:** `npm run lint`, `npm test -- --run 2>&1 | tail -40`, `npm run build 2>&1 | tail -20`. Record counts. If suites fail to start, check old issue #369 (closed) before blaming the PR.
 - **UI checks:** use whatever browser automation is available (built-in browser, Claude in Chrome, or computer-use). The app needs Google login, so **ask the user to log in themselves**; never enter credentials. If no browser tooling is available, give the user a numbered manual script (QA-INSTRUCTIONS §4 format) and ask them to report back.
-- **API/DB checks:** read-only REST via the anon key through `qa-smoke.mjs` style scripts, or ask the user to run SQL and paste the results.
+- **API/DB checks:** read-only REST via the anon key through `docs/qa/qa-smoke.mjs`-style scripts, or ask the user to run SQL and paste the results.
 - Capture evidence per Fail (screenshot, console/network text) into a local `evidence/` folder (not in the repo). Re-run a failing case once before recording it as a Fail.
 - Record Result = Pass / Fail / Blocked / Skipped-known-bug.
 

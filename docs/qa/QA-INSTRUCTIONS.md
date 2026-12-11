@@ -46,7 +46,7 @@ npm run dev          # http://localhost:3000  (restart after any .env change)
 
 **Migrations:** if the PR touches `supabase/migrations/`, apply them to the target DB *before* testing (Supabase SQL editor, or `npx supabase db push`). CI does not do it. Combined snapshot of 028–030 in the maintainer's folder: `qa-migrations-028-030.sql`.
 
-**Sanity check of the QA DB (read-only):** `node qa-smoke.mjs` (reads `.env.local`) verifies reachability, `student.state` column (migration 029), and that RLS blocks anonymous reads (028). Recreate it from HANDOFF §4 if missing.
+**Sanity check of the QA DB (read-only):** `node docs/qa/qa-smoke.mjs` (reads `.env.local`) verifies reachability, `student.state` column (migration 029), and that RLS blocks anonymous reads (028).
 
 **Testing the deployed QA site** needs only a browser and an allow-listed Google account. 👤
 

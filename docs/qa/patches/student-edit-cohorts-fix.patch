@@ -1,0 +1,82 @@
+diff --git a/src/api/ceStudentDao.test.ts b/src/api/ceStudentDao.test.ts
+new file mode 100644
+index 0000000..4567308
+--- /dev/null
++++ b/src/api/ceStudentDao.test.ts
+@@ -0,0 +1,19 @@
++import { describe, expect, it } from 'vitest';
++import { CEStudentDao } from './ceStudentDao';
++
++describe('CEStudentDao.mapEntity', () => {
++  it('drops view-only properties that are not columns of student', () => {
++    const row = {
++      id: 's1',
++      name: 'Test Student',
++      timeWindows: [{ id: 't1' }],
++      cohorts: [{ id: 'c1', name: 'Cohort 1' }],
++    } as any;
++
++    const json = CEStudentDao.getInstance().mapEntity(row);
++
++    expect(json).not.toHaveProperty('cohorts');
++    expect(json).not.toHaveProperty('timeWindows');
++    expect(json).toMatchObject({ id: 's1', name: 'Test Student' });
++  });
++});
+diff --git a/src/api/ceStudentDao.ts b/src/api/ceStudentDao.ts
+index 3a5244d..e6fef93 100644
+--- a/src/api/ceStudentDao.ts
++++ b/src/api/ceStudentDao.ts
+@@ -12,8 +12,11 @@ import { Cohort, Student } from "./types";
+ const DEFAULT_SELECT = '*, timewindow(*)';
+ 
+ function ENTITY_2_JSON(entity: Partial<Student>): any {
+-  const json = { ...entity };
++  const json: any = { ...entity };
+   delete json.timeWindows;
++  // 'cohorts' is a view-only property added by CEStudentListDao (Students table);
++  // there is no such column on student, so sending it makes the upsert fail (PGRST204).
++  delete json.cohorts;
+   return json;
+ }
+ 
+diff --git a/vitest.setup.ts b/vitest.setup.ts
+index 688d074..115686d 100644
+--- a/vitest.setup.ts
++++ b/vitest.setup.ts
+@@ -1,16 +1,22 @@
+-
+ import { vi } from 'vitest';
+ 
+-vi.mock('@digitalaidseattle/supabase', () => ({
+-  createClient: vi.fn(() => ({
+-    auth: {
+-      signInWithOAuth: vi.fn(),
+-      // etc.
+-    }
+-  })),
+-}));
++// Keep the real package (DAOs extend SupabaseDAO) and stub only the client factory.
++vi.mock('@digitalaidseattle/supabase', async (importOriginal) => {
++  const actual = await importOriginal<typeof import('@digitalaidseattle/supabase')>();
++  return {
++    ...actual,
++    createClient: vi.fn(() => ({
++      auth: {
++        signInWithOAuth: vi.fn(),
++      }
++    })),
++  };
++});
+ 
+-// DAOs pull their client from the app Configuration; tests stub the calls they need.
+-import { SupabaseClient } from '@supabase/supabase-js';
+-import { setConfiguration } from './src/api/Configuration';
+-setConfiguration({ supabaseClient: {} as SupabaseClient });
++// DAOs read their client from SupabaseConfiguration; give it dummy values so
++// getInstance() works. Tests stub the individual calls they need.
++import { SupabaseConfiguration } from '@digitalaidseattle/supabase';
++SupabaseConfiguration.props({
++  supabaseUrl: 'http://localhost:54321',
++  anonKey: 'test-anon-key'
++});

@@ -55,7 +55,7 @@ Never use the Supabase `service_role` key in the frontend, and never paste keys 
 - **Defects and findings:** GitHub Issues on the repo (see the filed ones in §6). Attach screenshots and evidence there.
 - **PR checklist:** `.github/pull_request_template.md` ("QA Instructions, Screenshots, Recordings" section is what testers should read first).
 - **Jira-style keys** in code and PRs (`CEMT-95`, `CEMT-151`, ...) are the story IDs. Use them in test-case names.
-- **My local working folder** (not in the repo, ask me or the team for a copy if still needed): `~/Documents/culturous-exchange-pr182/` containing `PR367_QA_test_summary.md`, `evidence/`, `qa-smoke.mjs`, `qa-migrations-028-030.sql`, and two patches (`student-edit-cohorts-fix.patch`, `vitest-setup-fix.patch`).
+- **Files in this repo:** `docs/qa/qa-smoke.mjs` (read-only QA DB check), `docs/qa/patches/student-edit-cohorts-fix.patch` (drafted fix for #368), `docs/qa/reports/PR367_QA_test_summary.md` (the last full test summary, a good model for new ones). Screenshots (`evidence/`) are attached to the GitHub issues.
 
 ## 5. Last known QA status (as of 2026-12-05, PR #367 dev → QA)
 
@@ -73,7 +73,7 @@ Not tested or needing follow-up:
 
 | Issue | Severity | Summary | Status when I left |
 |---|---|---|---|
-| #368 | High | Student edit fails: PGRST204 `cohorts` column | Open (checked 2026-12-10); patch drafted (`student-edit-cohorts-fix.patch`) |
+| #368 | High | Student edit fails: PGRST204 `cohorts` column | Open (checked 2026-12-10); patch drafted (`docs/qa/patches/student-edit-cohorts-fix.patch`) |
 | #371 | High | Tables/cards don't refresh after add/edit/delete. `@digitalaidseattle/mui` 1.0.46 dropped `RefreshContextProvider` and the app never adds one | Open (checked 2026-12-10) |
 | #369 | Medium | `vitest.setup.ts` imports deleted `src/api/Configuration`; test suites fail to start | **Closed 2026-12-07** |
 | #370 | Low | Cohort column blank for unassigned students (AC says "Not assigned to any cohort") | Open (checked 2026-12-10) |
