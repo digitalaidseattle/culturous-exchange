@@ -98,7 +98,7 @@ New test data should be generated with `docs/qa/generate-qa-data.mjs` (see the i
 5. Rate limits on ipgeolocation affect large uploads. Prefer 40–70 rows at most per run.
 6. Anchor marker in upload: column `Anchor/Priority` with value `x`/`X`.
 7. `.env.local` changes require restarting `npm run dev`.
-8. The local repo had untracked test files (`ceCohortDao.test.ts`, `CurrentCohortCard.test.tsx`, `GetStartedCard.test.tsx`). Confirm with dev whether they are meant to be committed.
+8. Unit tests added alongside this hand-off: `src/api/ceCohortDao.test.ts`, `src/pages/home/CurrentCohortCard.test.tsx`, `src/pages/home/GetStartedCard.test.tsx` (21 tests, passing when added).
 
 ## 9. Suggested first week for the new tester
 

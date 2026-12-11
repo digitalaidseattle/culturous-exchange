@@ -1,6 +1,7 @@
 # PR #367 (dev to QA) - QA Test Summary
 Environment: https://culturous-exchange-qa.web.app (QA Supabase). Date: 2026-12-05.
-Evidence: ~/Documents/culturous-exchange-pr182/evidence/ (also attached on the GitHub issues)
+Evidence: screenshots are attached to GitHub issues #368, #370 and #371.
+> Historical example from 2026-12-05. Status of the issues below has changed since; see `docs/qa/HANDOFF.md` §6 for current state.
 
 ## Verdict: NO-GO until #368 and #371 are fixed
 Data layer is sound (everything saves correctly), but two user-facing regressions caused by this PR block release.

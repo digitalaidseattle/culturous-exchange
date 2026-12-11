@@ -1,4 +1,4 @@
-// Quick read-only check of the QA Supabase project against what PR #182 needs.
+// Quick read-only check of the QA Supabase project against what the app needs (migrations 028/029, RLS).
 // Usage (from repo root): node docs/qa/qa-smoke.mjs   (reads .env.local)
 import { readFileSync } from 'node:fs';
 const env = Object.fromEntries(readFileSync(new URL('../../.env.local', import.meta.url), 'utf8')
