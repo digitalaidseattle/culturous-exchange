@@ -13,6 +13,7 @@ import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 
 import {
   AuthServiceProvider,
+  RefreshContextProvider,
   setCoreServices,
   StorageServiceProvider,
   UserContextProvider
@@ -53,9 +54,11 @@ const App: React.FC = () => {
       <StorageServiceProvider storageService={storageService} >
         <LocalizationProvider dateAdapter={AdapterDateFns}>
           <UserContextProvider>
-            <LayoutConfigurationProvider configuration={Config}>
-              <RouterProvider router={router} />
-            </LayoutConfigurationProvider>
+            <RefreshContextProvider>
+              <LayoutConfigurationProvider configuration={Config}>
+                <RouterProvider router={router} />
+              </LayoutConfigurationProvider>
+            </RefreshContextProvider>
           </UserContextProvider>
         </LocalizationProvider>
       </StorageServiceProvider>
