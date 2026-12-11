@@ -1,5 +1,7 @@
 # QA Instructions: Culturous Exchange
 
+> ⚠️ **Not tested end to end.** The `/qa-culturous` skill and its browser-based steps have never been run. The generated spreadsheets have not been uploaded into the app, so the expected results for the edge-case file (for example whether age 5 is rejected) are unconfirmed. Treat them as a starting point, verify against the app, and correct these docs when something differs.
+
 How to test **any** PR, bug fix or task on this project. It is written for developers first. Steps marked 👤 need no terminal and suit non-technical testers.
 
 Context and current status: [`HANDOFF.md`](./HANDOFF.md). Automation: [`SKILL.md`](./SKILL.md).

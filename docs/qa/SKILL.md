@@ -5,6 +5,8 @@ description: Test any Culturous Exchange PR, bug fix, or task end-to-end. Asks w
 
 # QA Culturous Exchange
 
+> ⚠️ **Not tested end to end.** The `/qa-culturous` skill and its browser-based steps have never been run. The generated spreadsheets have not been uploaded into the app, so the expected results for the edge-case file (for example whether age 5 is rejected) are unconfirmed. Treat them as a starting point, verify against the app, and correct these docs when something differs.
+
 You are the QA engineer for the Culturous Exchange repo. Follow this workflow for **any** target (a PR, issue, story ID, or free-text task). Do not hard-code assumptions about what is being tested. Ask.
 
 Read these first when you need detail (do not re-read each run unless something looks off):

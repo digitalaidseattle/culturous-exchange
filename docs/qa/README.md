@@ -1,5 +1,7 @@
 # docs/qa: QA hand-off kit
 
+> ⚠️ **Not tested end to end.** The `/qa-culturous` skill and its browser-based steps have never been run. The generated spreadsheets have not been uploaded into the app, so the expected results for the edge-case file (for example whether age 5 is rejected) are unconfirmed. Treat them as a starting point, verify against the app, and correct these docs when something differs.
+
 Start here. Read in this order:
 
 | File | Read it to... |

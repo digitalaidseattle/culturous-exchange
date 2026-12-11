@@ -1,5 +1,7 @@
 # QA Hand-off: Culturous Exchange
 
+> ⚠️ **Not tested end to end.** The `/qa-culturous` skill and its browser-based steps have never been run. The generated spreadsheets have not been uploaded into the app, so the expected results for the edge-case file (for example whether age 5 is rejected) are unconfirmed. Treat them as a starting point, verify against the app, and correct these docs when something differs.
+
 **Author:** Raj Shah (outgoing QA) · **Written:** 2026-12-10 · **Audience:** the dev team (primary), occasional non-technical testers
 
 This is the "state of the world" document. How to test is in [`QA-INSTRUCTIONS.md`](./QA-INSTRUCTIONS.md). The Claude Code skill that automates the workflow is [`SKILL.md`](./SKILL.md). Everything here is a snapshot. Verify against GitHub before relying on it.
