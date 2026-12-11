@@ -42,8 +42,10 @@ const StudentForm: React.FC<Props> = ({ student, showCohort = true, onChange }) 
 
   const [cohorts, setCohorts] = useState<Cohort[]>([]);
   const [updated, setUpdated] = useState<Student>(student);
+  const [legacyName] = useState(() => Boolean(student.name) && !student.first_name && !student.last_name);
 
   const [errors, setErrors] = useState<ValidationError[]>([]);
+  const [nameEdited, setNameEdited] = useState(false);
 
   useEffect(() => {
     setUpdated(student)
@@ -59,12 +61,16 @@ const StudentForm: React.FC<Props> = ({ student, showCohort = true, onChange }) 
   const handleFieldChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = event.target;
     const next = { ...updated, [name]: value };
+    if (name === 'first_name' || name === 'last_name') {
+      setNameEdited(true);
+      next.name = [next.first_name?.trim(), next.last_name?.trim()].filter(Boolean).join(' ');
+    }
     setUpdated(next);
 
-    const validationErrors = updateValidationErrors(next, name);
+    const validationErrors = updateValidationErrors(next, name === 'first_name' || name === 'last_name' ? 'name' : name);
     setErrors(validationErrors);
 
-    onChange({ student: next, valid: validationErrors.length === 0 });
+    onChange({ student: next, valid: validationErrors.length === 0 && (legacyName || Boolean(next.first_name?.trim() && next.last_name?.trim())) });
   }
 
   const handleAnchorChange = async (student: Student) => {
@@ -72,7 +78,7 @@ const StudentForm: React.FC<Props> = ({ student, showCohort = true, onChange }) 
     setUpdated(next);
 
     // no changes to fieldErrors
-    onChange({ student: next, valid: errors.length === 0 });
+    onChange({ student: next, valid: errors.length === 0 && (legacyName || Boolean(next.first_name?.trim() && next.last_name?.trim())) });
   };
 
   const handleTimeSlotChange = (event: any) => {
@@ -100,7 +106,7 @@ const StudentForm: React.FC<Props> = ({ student, showCohort = true, onChange }) 
     setUpdated(next);
 
     const validationErrors = updateValidationErrors(next, 'timeWindows');
-    onChange({ student: next, valid: validationErrors.length === 0 });
+    onChange({ student: next, valid: validationErrors.length === 0 && (legacyName || Boolean(next.first_name?.trim() && next.last_name?.trim())) });
   }
 
   const updateValidationErrors = (student: Student, field?: string): ValidationError[] => {
@@ -131,16 +137,28 @@ const StudentForm: React.FC<Props> = ({ student, showCohort = true, onChange }) 
 
   return (
     <Box gap={1.5} display="flex" flexDirection="column">
-      <CETextInput
-        name="name"
-        value={updated.name || ''}
-        label={UI_STRINGS.FULL_NAME}
-        required={true}
-        type="text"
-        handleFieldChange={handleFieldChange}
-        isError={hasFieldError('name')}
-        errorText={getFieldError('name')}
-      />
+      {legacyName ? (
+        <CETextInput
+          name="name"
+          value={updated.name || ''}
+          label={UI_STRINGS.FULL_NAME}
+          required={true}
+          type="text"
+          handleFieldChange={handleFieldChange}
+          isError={hasFieldError('name')}
+          errorText={getFieldError('name')}
+        />
+      ) : (
+        <>
+          <CETextInput name="first_name" value={updated.first_name || ''} label="First name"
+            required={true} type="text" handleFieldChange={handleFieldChange}
+            isError={hasFieldError('name') || (nameEdited && !updated.first_name?.trim())}
+            errorText={getFieldError('name') || 'First name is required'} />
+          <CETextInput name="last_name" value={updated.last_name || ''} label="Last name"
+            required={true} type="text" handleFieldChange={handleFieldChange}
+            isError={nameEdited && !updated.last_name?.trim()} errorText="Last name is required" />
+        </>
+      )}
       <CETextInput
         name="email"
         value={updated.email || ''}

@@ -54,6 +54,7 @@ const StudentModal: React.FC<Props> = ({ mode, student, open, onClose, onChange 
         <DialogTitle>{mode === 'add' ? `${UI_STRINGS.NEW} ${UI_STRINGS.DETAILS}` : `${UI_STRINGS.EDIT} ${UI_STRINGS.DETAILS}`}</DialogTitle>
         <DialogContent>
           <StudentForm
+            key={student.id}
             student={updated}
             showCohort={mode === 'edit'}
             onChange={handleChange}
