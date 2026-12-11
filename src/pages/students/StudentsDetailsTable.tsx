@@ -29,7 +29,7 @@ import { TimeSlots } from '../../components/TimeSlots';
 import { DEFAULT_TABLE_PAGE_SIZE, SERVICE_ERRORS, UI_STRINGS } from '../../constants';
 import StudentModal from '../../components/StudentModal';
 import { CEStudentService } from '../../services/student/CEStudentService';
-import { CEStudentListDao, EnrolledStudent } from '../../api/ceStudentListDao';
+import { CEStudentListDao } from '../../api/ceStudentListDao';
 
 const StudentsDetailsTable: React.FC = () => {
   const listDao = CEStudentListDao.getInstance();
@@ -42,7 +42,7 @@ const StudentsDetailsTable: React.FC = () => {
   const [paginationModel, setPaginationModel] = useState({ page: 0, pageSize: DEFAULT_TABLE_PAGE_SIZE });
   const [sortModel, setSortModel] = useState<GridSortModel>([{ field: 'name', sort: 'asc' }]);
   const [filterModel, setFilterModel] = useState<GridFilterModel>({ items: [] });
-  const [pageInfo, setPageInfo] = useState<PageInfo<EnrolledStudent>>({ rows: [], totalRowCount: 0 });
+  const [pageInfo, setPageInfo] = useState<PageInfo<Student>>({ rows: [], totalRowCount: 0 });
   const notifications = useNotifications();
 
   const [showDetails, setShowDetails] = useState<boolean>(false);

@@ -10,11 +10,7 @@ import { Cohort, Student } from "./types";
 
 const DEFAULT_SELECT = '*, timewindow(*), enrollment(*, cohort(*))';
 
-export type EnrolledStudent = Student & {
-  cohorts: Cohort[];
-}
-
-function JSON_2_ENTITY(json: any): EnrolledStudent {
+function JSON_2_ENTITY(json: any): Student {
   const timeWindowDao = CETimeWindowDao.getInstance();
   const student = {
     ...json,
@@ -26,7 +22,7 @@ function JSON_2_ENTITY(json: any): EnrolledStudent {
   return student
 }
 
-class CEStudentListDao extends SupabaseDAO<EnrolledStudent> {
+class CEStudentListDao extends SupabaseDAO<Student> {
   private static instance: CEStudentListDao;
 
   static getInstance() {
@@ -36,7 +32,7 @@ class CEStudentListDao extends SupabaseDAO<EnrolledStudent> {
     return CEStudentListDao.instance;
   }
 
-  mapJson(json: any): EnrolledStudent {
+  mapJson(json: any): Student {
     return JSON_2_ENTITY(json)
   }
 }
