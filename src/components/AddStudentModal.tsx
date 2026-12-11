@@ -162,6 +162,7 @@ export const AddStudentModal: React.FC<Props> = ({
           <Collapse in={mode === 'add'} timeout="auto" unmountOnExit>
             <Box sx={{ m: 2 }}>
               <StudentForm
+                key={newStudent.id}
                 student={newStudent}
                 showCohort={false}
                 onChange={updateStudent} />
