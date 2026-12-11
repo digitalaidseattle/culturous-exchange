@@ -1,3 +1,4 @@
+import { studentDisplayName } from '../studentName';
 /**
  *  PlanExporter.ts
  *
@@ -60,7 +61,7 @@ class PlanExporter {
                     [UI_STRINGS.GROUP]: group.name,
                     [UI_STRINGS.GROUP_TIMES]: groupTimes,
                     [UI_STRINGS.GROUP_TIMES_STUDENT_TZ]: (group.time_windows ?? []).map(tw => timeWindowService.toString(tw, student.time_zone)).join(', '),
-                    [UI_STRINGS.NAME]: student.name || "",
+                    [UI_STRINGS.NAME]: studentDisplayName(student) || "",
                     [UI_STRINGS.TYPE]: student.anchor ? "Anchor" : "",
                     [UI_STRINGS.EMAIL]: student.email || "",
                     [UI_STRINGS.COUNTRY]: student.country,
@@ -81,7 +82,7 @@ class PlanExporter {
                 [UI_STRINGS.GROUP]: UI_STRINGS.WAITLIST,
                 [UI_STRINGS.GROUP_TIMES_PST]: "",
                 [UI_STRINGS.GROUP_TIMES_STUDENT_TZ]: "",
-                [UI_STRINGS.NAME]: student.name || "",
+                [UI_STRINGS.NAME]: studentDisplayName(student) || "",
                 [UI_STRINGS.TYPE]: student.anchor ? "Anchor" : "",
                 [UI_STRINGS.EMAIL]: student.email || "",
                 [UI_STRINGS.COUNTRY]: student.country,
