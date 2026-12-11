@@ -73,15 +73,19 @@ Not tested or needing follow-up:
 
 ## 6. Known bugs and open items
 
-| Issue | Severity | Summary | Status when I left |
-|---|---|---|---|
-| #368 | High | Student edit fails: PGRST204 `cohorts` column | Open (checked 2026-12-10); patch drafted (`docs/qa/patches/student-edit-cohorts-fix.patch`) |
-| #371 | High | Tables/cards don't refresh after add/edit/delete. `@digitalaidseattle/mui` 1.0.46 dropped `RefreshContextProvider` and the app never adds one | Open (checked 2026-12-10) |
-| #369 | Medium | `vitest.setup.ts` imports deleted `src/api/Configuration`; test suites fail to start | **Closed 2026-12-07** |
-| #370 | Low | Cohort column blank for unassigned students (AC says "Not assigned to any cohort") | Open (checked 2026-12-10) |
-| #341 | n/a | Get Started shows "Error adding students (1)" for `Culturous_Sample_Data.xlsx` | Open, pre-existing |
-| #344 | n/a | No visible edit control for students (double-click only) | Open, pre-existing |
-| n/a | Low | Total Plan Overlap always 48; facilitator upload issues; email regex rejects hyphen/plus; delete-facilitator dialog says "delete student" | Pre-existing, not filed by me. Confirm before re-reporting |
+Re-checked against GitHub on 2026-12-10. Note the branch flow: PR #367 (`dev` → `qa`) is merged, but those changes have **not reached `main`** (`main` is at the merge of PR #351), so these bugs show up on `qa`/`dev`, not `main`. Fix PRs target `dev` and are still **open and unmerged**, so the bugs are still present on `dev`/QA until they land.
+
+| Issue | Severity | Summary | Status | Fix PR |
+|---|---|---|---|---|
+| #368 | High | Student edit fails: PGRST204 `cohorts` column | Open | #374 (`CEMT-368-fix-student-upsert`, open); older draft in `docs/qa/patches/student-edit-cohorts-fix.patch` is probably superseded |
+| #371 | High | Tables/cards don't refresh after add/edit/delete (`@digitalaidseattle/mui` 1.0.46 dropped `RefreshContextProvider`) | Open | #373 (`CEMT-371-restore-refresh`, open) |
+| #370 | Low | Cohort column blank for unassigned students (AC: "Not assigned to any cohort") | Open | #378 (`CEMT-370-improve-labels`, open) |
+| #369 | Medium | `vitest.setup.ts` imports deleted `src/api/Configuration`; most test suites fail to start | Closed 2026-12-07 | #375 (`dev` → `qa`, open). **`dev` still fails to start ~10 suites until this lands** |
+| #341 | n/a | Get Started shows "Error adding students (1)" for `Culturous_Sample_Data.xlsx` | Open, pre-existing | none seen |
+| #344 | n/a | No visible edit control for students (double-click only) | Open, pre-existing | none seen |
+| n/a | Low | Total Plan Overlap always 48; facilitator upload issues; email regex rejects hyphen/plus; delete-facilitator dialog says "delete student" | Not filed by me; confirm before re-reporting | #376 (`CEMT-343-delete-text-change`) may cover the delete dialog text |
+
+Also open and worth knowing when testing: #377 (first/last names), #366 (balanced countries), #363 (add student to cohort), #379 (replaces test spreadsheets).
 
 **Rule:** before filing, search GitHub issues for the symptom to avoid duplicates. Mark known issues as skipped-with-ticket in test runs instead of re-failing them.
 
