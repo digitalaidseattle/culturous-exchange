@@ -9,8 +9,9 @@
  * @copyright 2025 Digital Aid Seattle
  *
  */
-import { describe, expect, it } from 'vitest';
-import { parseLocation } from './StudentUploader';
+import { describe, expect, it, vi } from 'vitest';
+import { CEStudentDao } from '../../api/ceStudentDao';
+import { parseLocation, StudentUploader } from './StudentUploader';
 
 describe('parseLocation', () => {
 
@@ -59,4 +60,24 @@ describe('parseLocation', () => {
         expect(parseLocation('NA')).toEqual({ city: 'NA', state: '' });
     });
 
+});
+
+
+describe('student name upload', () => {
+    it('retains separate names and the compatible full name', () => {
+        vi.spyOn(CEStudentDao.getInstance(), 'getAll').mockResolvedValue([]);
+        const student = StudentUploader.getInstance().createProfile({
+            'first/given name in english': '  Ana María ',
+            'last/sur/family name in english': ' de la Cruz ',
+            'your age (how old are you currently)': '15',
+            'email address': 'ana@example.com',
+            'home city (and state if applicable)': 'Madrid',
+            'home country:': 'Spain',
+            'gender': 'Female',
+            'please mark all times that would be possible for the online group session on the weekend (based in your time zone)': '',
+        });
+        expect(student.first_name).toBe('Ana María');
+        expect(student.last_name).toBe('de la Cruz');
+        expect(student.name).toBe('Ana María de la Cruz');
+    });
 });
