@@ -1,3 +1,4 @@
+import { studentDisplayName } from '../../services/studentName';
 
 /**
  *  TimeLine.tsx
@@ -279,7 +280,7 @@ export const TimeLine: React.FC = () => {
                 id: placement.student_id,
                 groupId: placement.group_id,
                 studentId: placement.student_id,
-                label: placement.student ? placement.student.name : '',
+                label: placement.student ? studentDisplayName(placement.student) : '',
                 type: placement.anchor ? 'anchor' : 'student',
                 friday: friday,
                 saturday: saturday,

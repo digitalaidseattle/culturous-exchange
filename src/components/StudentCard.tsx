@@ -1,3 +1,4 @@
+import { studentDisplayName } from '../services/studentName';
 /**
  *  StudentCard.tsx
  *
@@ -122,7 +123,7 @@ export const StudentCard: React.FC<{ placement: Placement, showDetails: boolean 
                         title={placement.anchor ? 'Remove anchor flag' : 'Set as anchor'}
                         onToggle={() => toggleAnchor(placement)} />
                 }
-                title={placement.student!.name}
+                title={studentDisplayName(placement.student!)}
                 subheader={placement.student!.country}
                 titleTypographyProps={{ fontWeight: 600 }}
                 action={

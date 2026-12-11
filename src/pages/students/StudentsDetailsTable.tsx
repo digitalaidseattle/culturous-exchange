@@ -1,3 +1,4 @@
+import { studentDisplayName } from '../../services/studentName';
 /**
  *  StudentsDetailsTable.tsx
  *
@@ -93,11 +94,11 @@ const StudentsDetailsTable: React.FC = () => {
       studentDao.getCohortsForStudent(param.row)
         .then((cohorts) => {
           if (cohorts.length > 0) {
-            notifications.error(`${UI_STRINGS.CANNOT_DELETE_STUDENT_PREFIX} ${param.row.name} ${UI_STRINGS.CANNOT_DELETE_STUDENT_SUFFIX}`);
+            notifications.error(`${UI_STRINGS.CANNOT_DELETE_STUDENT_PREFIX} ${studentDisplayName(param.row)} ${UI_STRINGS.CANNOT_DELETE_STUDENT_SUFFIX}`);
             return;
           } else {
             setDeleteStudent(param.row);
-            setDeleteMessage(`${UI_STRINGS.CONFIRM_DELETE_STUDENT_PREFIX} ${param.row.name}?`);
+            setDeleteMessage(`${UI_STRINGS.CONFIRM_DELETE_STUDENT_PREFIX} ${studentDisplayName(param.row)}?`);
             showDeleteConfirmation(true);
           }
           evt.stopPropagation()
@@ -109,7 +110,7 @@ const StudentsDetailsTable: React.FC = () => {
     if (deleteStudent) {
       studentService.delete(deleteStudent.id!)
         .then(() => {
-          notifications.success(`${UI_STRINGS.DELETION_SUCCESS_PREFIX} ${deleteStudent.name} ${UI_STRINGS.DELETION_SUCCESS_SUFFIX}`);
+          notifications.success(`${UI_STRINGS.DELETION_SUCCESS_PREFIX} ${studentDisplayName(deleteStudent)} ${UI_STRINGS.DELETION_SUCCESS_SUFFIX}`);
           setRefresh(refresh + 1);
         })
         .catch((err) => {
@@ -126,7 +127,7 @@ const StudentsDetailsTable: React.FC = () => {
   function doUpdateStudent(student: Student) {
     studentService.save(student)
       .then(() => {
-        notifications.success(`Student ${student.name} updated successfully`);
+        notifications.success(`Student ${studentDisplayName(student)} updated successfully`);
         setRefresh(refresh + 1);
       })
       .catch((err) => {
@@ -186,6 +187,7 @@ const StudentsDetailsTable: React.FC = () => {
     },
     {
       field: 'name',
+      valueGetter: (_value, row) => studentDisplayName(row),
       headerName: UI_STRINGS.NAME,
       width: 150,
       filterOperators: getGridStringOperators()
