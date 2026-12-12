@@ -8,8 +8,11 @@ vi.mock('../services/ValidationService', () => ({
 }));
 
 vi.mock('./StudentForm', () => ({
-  default: ({ student, onChange }: { student: Student; onChange: (result: { student: Student; valid: boolean }) => void }) => (
-    <button onClick={() => onChange({ student: { ...student, first_name: ' Ana ', last_name: ' Smith ', name: 'Ana Smith' }, valid: true })}>Edit</button>
+  default: ({ student, legacyName, onChange }: { student: Student; legacyName: boolean; onChange: (result: { student: Student; valid: boolean }) => void }) => (
+    <>
+      <span>{legacyName ? 'legacy mode' : 'split mode'}</span>
+      <button onClick={() => onChange({ student: { ...student, first_name: ' Ana ', last_name: ' Smith ', name: 'Ana Smith' }, valid: true })}>Edit</button>
+    </>
   )
 }));
 
@@ -22,5 +25,12 @@ describe('StudentModal', () => {
     fireEvent.click(screen.getByText('Edit'));
     fireEvent.click(screen.getByRole('button', { name: /submit/i }));
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ first_name: 'Ana', last_name: 'Smith', name: 'Ana Smith' }));
+  });
+
+  it('keeps the initial name mode while the form changes', () => {
+    render(<StudentModal mode="edit" student={{ id: '1', name: 'Legacy Name' } as Student} open onClose={() => {}} onChange={() => {}} />);
+    expect(screen.getByText('legacy mode')).toBeTruthy();
+    fireEvent.click(screen.getByText('Edit'));
+    expect(screen.getByText('legacy mode')).toBeTruthy();
   });
 });

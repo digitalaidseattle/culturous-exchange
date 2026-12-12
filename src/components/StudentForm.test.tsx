@@ -13,7 +13,7 @@ const student = { id: '1', name: '', email: 'ana@example.com', city: 'Paris', co
 describe('student name form', () => {
   it('saves separate names and keeps the legacy name in sync', () => {
     const onChange = vi.fn();
-    const { container } = render(<StudentForm student={student} onChange={onChange} />);
+    const { container } = render(<StudentForm student={student} legacyName={false} onChange={onChange} />);
     const first = container.querySelector<HTMLInputElement>('input[name="first_name"]')!;
     const last = container.querySelector<HTMLInputElement>('input[name="last_name"]')!;
     fireEvent.change(first, { target: { value: 'Ana' } });
@@ -24,7 +24,7 @@ describe('student name form', () => {
 
   it('keeps legacy full names editable without splitting them', () => {
     const onChange = vi.fn();
-    const { container } = render(<StudentForm student={{ ...student, name: 'Legacy Name' }} onChange={onChange} />);
+    const { container } = render(<StudentForm student={{ ...student, name: 'Legacy Name' }} legacyName onChange={onChange} />);
     const full = container.querySelector<HTMLInputElement>('input[name="name"]')!;
     expect(container.querySelector('input[name="first_name"]')).toBeNull();
     fireEvent.change(full, { target: { value: 'Updated Name' } });
@@ -33,7 +33,7 @@ describe('student name form', () => {
 
   it('updates both split fields and the full name when editing', () => {
     const onChange = vi.fn();
-    const { container } = render(<StudentForm student={{ ...student, name: 'Ana Smith', first_name: 'Ana', last_name: 'Smith' }} onChange={onChange} />);
+    const { container } = render(<StudentForm student={{ ...student, name: 'Ana Smith', first_name: 'Ana', last_name: 'Smith' }} legacyName={false} onChange={onChange} />);
     fireEvent.change(container.querySelector('input[name="last_name"]')!, { target: { value: 'Jones' } });
     expect(onChange.mock.lastCall?.[0].student).toMatchObject({ first_name: 'Ana', last_name: 'Jones', name: 'Ana Jones' });
   });

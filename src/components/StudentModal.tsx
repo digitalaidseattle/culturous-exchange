@@ -18,6 +18,7 @@ const StudentModal: React.FC<Props> = ({ mode, student, open, onClose, onChange 
 
   const [updated, setUpdated] = useState<Student>(student);
   const [valid, setValid] = useState<boolean>(false);
+  const legacyName = Boolean(student.name) && !student.first_name && !student.last_name;
 
   useEffect(() => {
     if (open) {
@@ -60,6 +61,7 @@ const StudentModal: React.FC<Props> = ({ mode, student, open, onClose, onChange 
           <StudentForm
             key={student.id}
             student={updated}
+            legacyName={legacyName}
             showCohort={mode === 'edit'}
             onChange={handleChange}
           />

@@ -164,6 +164,7 @@ export const AddStudentModal: React.FC<Props> = ({
               <StudentForm
                 key={newStudent.id}
                 student={newStudent}
+                legacyName={false}
                 showCohort={false}
                 onChange={updateStudent} />
             </Box>

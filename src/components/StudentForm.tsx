@@ -31,18 +31,18 @@ import { UI_STRINGS } from '../constants';
 
 interface Props {
   student: Student;
+  legacyName: boolean;
   showCohort?: boolean,
   onChange: (result: { student: Student; valid: boolean }) => void;
 }
 
-const StudentForm: React.FC<Props> = ({ student, showCohort = true, onChange }) => {
+const StudentForm: React.FC<Props> = ({ student, legacyName, showCohort = true, onChange }) => {
   const studentDao = CEStudentDao.getInstance();
   const validationService = StudentValidationService.getInstance();
   const timeSlotService = CETimeSlotService.getInstance();
 
   const [cohorts, setCohorts] = useState<Cohort[]>([]);
   const [updated, setUpdated] = useState<Student>(student);
-  const [legacyName] = useState(() => Boolean(student.name) && !student.first_name && !student.last_name);
 
   const [errors, setErrors] = useState<ValidationError[]>([]);
   const [nameEdited, setNameEdited] = useState(false);
