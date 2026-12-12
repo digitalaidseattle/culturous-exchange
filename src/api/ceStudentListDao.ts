@@ -11,6 +11,26 @@ import { Cohort, Student } from "./types";
 
 const DEFAULT_SELECT = '*, timewindow(*), enrollment(*, cohort(*))';
 
+function studentQueryField(field: string): string {
+  return field === 'name' ? 'display_name' : field;
+}
+
+function mapStudentQuery(queryModel: QueryModel): QueryModel {
+  return {
+    ...queryModel,
+    sortField: studentQueryField(queryModel.sortField),
+    ...(queryModel.filterModel && {
+      filterModel: {
+        ...queryModel.filterModel,
+        items: queryModel.filterModel.items.map(item => ({
+          ...item,
+          field: studentQueryField(item.field)
+        }))
+      }
+    })
+  };
+}
+
 function JSON_2_ENTITY(json: any): Student {
   const timeWindowDao = CETimeWindowDao.getInstance();
   const student = {
@@ -34,10 +54,7 @@ class CEStudentListDao extends SupabaseDAO<Student> {
   }
 
   find(queryModel: QueryModel, opts?: DataAccessOptions<Student>) {
-    return super.find({
-      ...queryModel,
-      sortField: queryModel.sortField === 'name' ? 'display_name' : queryModel.sortField
-    }, opts);
+    return super.find(mapStudentQuery(queryModel), opts);
   }
 
   mapJson(json: any): Student {
