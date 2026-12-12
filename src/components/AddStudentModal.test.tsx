@@ -48,8 +48,22 @@ describe("AddStudentModal", () => {
     it("opens on the form for a new student, with its title", () => {
         renderModal();
         expect(screen.getByText("Add Student", { selector: "span" })).toBeTruthy();
-        expect(screen.getByRole("radio", { name: "Add a new student to the cohort" })).toHaveProperty("checked", true);
         expect(field("First Name")).toBeTruthy();
+    });
+
+    it("offers the two ways of adding a student as tabs along the top, the new student first and open", () => {
+        renderModal();
+        const tabs = screen.getAllByRole("tab");
+        expect(tabs.map(tab => tab.textContent)).toEqual(["New student", "Add from list of unassigned students"]);
+        expect(tabs[0].getAttribute("aria-selected")).toBe("true");
+        expect(tabs[1].getAttribute("aria-selected")).toBe("false");
+        // above the form, and no radio buttons choose between them
+        const after = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+        expect(after(screen.getByRole("tablist"), field("First Name"))).toBe(true);
+        expect(after(screen.getByText("Add Student", { selector: "span" }), screen.getByRole("tablist"))).toBe(true);
+        expect(screen.getAllByRole("radio").every(radio => radio.getAttribute("name") === "gender")).toBe(true);
+        // the form is the panel of the open tab
+        expect(screen.getByRole("tabpanel").contains(field("First Name"))).toBe(true);
     });
 
     it("asks for a first name and a last name, not one full name", () => {
@@ -151,7 +165,8 @@ describe("AddStudentModal", () => {
 
     it("can instead add students who are not in a cohort, as before", async () => {
         const { onSubmit, onCreate } = renderModal();
-        fireEvent.click(screen.getByRole("radio", { name: "Add students not assigned to a cohort" }));
+        fireEvent.click(screen.getByRole("tab", { name: "Add from list of unassigned students" }));
+        expect(screen.getByRole("tab", { name: "Add from list of unassigned students" }).getAttribute("aria-selected")).toBe("true");
         // the new student form is put away, and nothing is chosen yet
         await waitFor(() => expect(screen.queryByLabelText(/^First Name/)).toBeNull());
         const submit = screen.getByRole("button", { name: "Submit" }) as HTMLButtonElement;
@@ -163,6 +178,37 @@ describe("AddStudentModal", () => {
         fireEvent.click(submit);
         expect(onSubmit).toHaveBeenCalledWith([unassigned[1]]);
         expect(onCreate).not.toHaveBeenCalled();
+    });
+
+    it("tells what to do on the list tab, or that there is no one to add", async () => {
+        const { unmount } = renderModal();
+        fireEvent.click(screen.getByRole("tab", { name: "Add from list of unassigned students" }));
+        expect(await screen.findByText("Choose students")).toBeTruthy();
+        unmount();
+        renderModal({ profiles: [] });
+        fireEvent.click(screen.getByRole("tab", { name: "Add from list of unassigned students" }));
+        expect(await screen.findByText("Every student is in a cohort already.")).toBeTruthy();
+    });
+
+    it("keeps what was typed when going to the other tab and back", async () => {
+        renderModal();
+        type("First Name", "Ada");
+        type("Email", "ada@example.com");
+        fireEvent.click(screen.getByRole("tab", { name: "Add from list of unassigned students" }));
+        await waitFor(() => expect(screen.queryByLabelText(/^First Name/)).toBeNull());
+        fireEvent.click(screen.getByRole("tab", { name: "New student" }));
+        expect(field("First Name").value).toBe("Ada");
+        expect(field("Email").value).toBe("ada@example.com");
+    });
+
+    it("cannot change tabs while the student is being saved", async () => {
+        const onCreate = vi.fn().mockImplementation(() => new Promise<void>(() => { }));
+        renderModal({ onCreate });
+        await fillIn();
+        await waitFor(() => expect(addButton().disabled).toBe(false));
+        fireEvent.click(addButton());
+        await waitFor(() => expect(addButton().textContent).toBe("Adding..."));
+        screen.getAllByRole("tab").forEach(tab => expect((tab as HTMLButtonElement).disabled).toBe(true));
     });
 
     it("starts again with an empty form each time it opens", async () => {

@@ -2,20 +2,18 @@ import {
   Box,
   Button,
   Checkbox,
-  Collapse,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
-  Divider,
   FormControl,
   ListItemText,
   MenuItem,
   OutlinedInput,
-  Radio,
   Select,
   SelectChangeEvent,
-  Stack,
+  Tab,
+  Tabs,
   Typography,
 } from "@mui/material";
 import React, { useEffect, useMemo, useState } from "react";
@@ -47,11 +45,15 @@ const AddForm: React.FC<{
       <Select
         sx={{ m: 1, width: "100%" }}
         multiple
+        displayEmpty
         value={selectedProfiles}
         onChange={handleChange}
-        input={<OutlinedInput label="Tag" />}
+        inputProps={{ 'aria-label': UI_STRINGS.CHOOSE_STUDENTS }}
+        input={<OutlinedInput />}
         renderValue={(selected) =>
-          selected.map((s_id) => findFacilitator(s_id)!.name).join(", ")
+          selected.length === 0
+            ? <Typography color="text.secondary">{profiles.length === 0 ? UI_STRINGS.NO_UNASSIGNED_STUDENTS : UI_STRINGS.CHOOSE_STUDENTS}</Typography>
+            : selected.map((s_id) => findFacilitator(s_id)!.name).join(", ")
         }
       >
         {profiles.map((prof) => (
@@ -84,7 +86,7 @@ const blankStudent = (): Student => ({ ...CEStudentService.getInstance().empty()
 /**
  * Adds students to the cohort. It opens on the form for a new student: a first and a last name, and every
  * other field the students table has (email, country, anchor, age, gender, availability), with the city and
- * state the time zone is worked out from. Below it, the students who are not in a cohort yet can be chosen instead.
+ * state the time zone is worked out from. A second tab lets the students who are not in a cohort yet be chosen instead.
  */
 export const AddStudentModal: React.FC<Props> = ({
   title,
@@ -151,30 +153,25 @@ export const AddStudentModal: React.FC<Props> = ({
         aria-labelledby="add-student-title"
       >
         <DialogTitle id="add-student-title"><Typography component="span" fontWeight={600}>{title}</Typography></DialogTitle>
+        {/* the two ways of adding a student, as tabs along the top */}
+        <Tabs
+          value={mode}
+          onChange={(_event, value: 'select' | 'add') => setMode(value)}
+          aria-label={title}
+          sx={{ borderBottom: 1, borderColor: 'divider', paddingX: 2 }}>
+          <Tab value="add" label={UI_STRINGS.ADD_NEW_STUDENT} id="add-student-tab-add" aria-controls="add-student-panel" disabled={saving} />
+          <Tab value="select" label={UI_STRINGS.ADD_EXISTING_STUDENTS} id="add-student-tab-select" aria-controls="add-student-panel" disabled={saving} />
+        </Tabs>
         <DialogContent>
-          <Stack sx={{ display: "flex", flexWrap: "wrap" }}>
-            <Stack direction={'row'} alignItems={'center'}>
-              <Radio value="add" checked={mode === 'add'} onChange={() => setMode('add')} inputProps={{ 'aria-label': UI_STRINGS.ADD_NEW_STUDENT }} />
-              <Typography>{UI_STRINGS.ADD_NEW_STUDENT}</Typography>
-            </Stack>
-            <Collapse in={mode === 'add'} timeout="auto" unmountOnExit>
-              <Box sx={{ m: 2 }}>
-                <StudentForm
-                  student={newStudent}
-                  showCohort={false}
-                  splitName
-                  onChange={updateStudent} />
-              </Box>
-            </Collapse>
-            <Divider>{UI_STRINGS.OR}</Divider>
-            <Stack direction={'row'} alignItems={'center'}>
-              <Radio value="select" checked={mode === 'select'} onChange={() => setMode('select')} inputProps={{ 'aria-label': UI_STRINGS.ADD_EXISTING_STUDENTS }} />
-              <Typography>{UI_STRINGS.ADD_EXISTING_STUDENTS}</Typography>
-            </Stack>
-            <Collapse in={mode === 'select'} timeout="auto" unmountOnExit>
-              <AddForm profiles={profiles} onChange={handleSelectStudents} />
-            </Collapse>
-          </Stack>
+          <Box role="tabpanel" id="add-student-panel" aria-labelledby={`add-student-tab-${mode}`} sx={{ paddingTop: 2, minHeight: 490 }}>
+            {mode === 'add'
+              ? <StudentForm
+                student={newStudent}
+                showCohort={false}
+                splitName
+                onChange={updateStudent} />
+              : <AddForm profiles={profiles} onChange={handleSelectStudents} />}
+          </Box>
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose} disabled={saving}>{UI_STRINGS.CANCEL}</Button>
