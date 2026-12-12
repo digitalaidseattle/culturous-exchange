@@ -47,7 +47,7 @@ describe("PlanSettingsDialog", () => {
         renderDialog();
         expect(screen.getByRole("heading", { name: "Plan settings" })).toBeTruthy();
         expect(slider("Minimum overlap").value).toBe("0");
-        expect(slider("Minimum group size").value).toBe("1");
+        expect(slider("Minimum group size").value).toBe("3");
         expect(slider("Maximum group size").value).toBe("6");
     });
 
@@ -55,7 +55,8 @@ describe("PlanSettingsDialog", () => {
         renderDialog();
         // twelve students in groups of at most six would take two groups, but the plan has four
         expect(slider("Number of groups").value).toBe("4");
-        expect(slider("Number of groups").max).toBe("12");
+        // and a group is at least three students, so there can be at most four
+        expect(slider("Number of groups").max).toBe("4");
         expect(screen.getByText("4 groups")).toBeTruthy();
     });
 
@@ -125,7 +126,7 @@ describe("PlanSettingsDialog", () => {
         fireEvent.change(slider("Minimum overlap"), { target: { value: 2 } });
         fireEvent.change(slider("Maximum group size"), { target: { value: 5 } });
         fireEvent.click(button(/^update plan$/i));
-        expect(onSubmit).toHaveBeenCalledWith({ minOverlapHours: 2, minGroupSize: 1, maxGroupSize: 5, groupCount: undefined, optimizationStyle: "country" });
+        expect(onSubmit).toHaveBeenCalledWith({ minOverlapHours: 2, minGroupSize: 3, maxGroupSize: 5, groupCount: undefined, optimizationStyle: "country" });
         expect(button(/updating plan/i).disabled).toBe(true);
         expect(button(/^cancel$/i).disabled).toBe(true);
         finish();
@@ -175,9 +176,9 @@ describe("PlanSettingsDialog", () => {
 
     it("hands over the number of groups that was set", () => {
         const { onSubmit } = renderDialog();
-        fireEvent.change(slider("Number of groups"), { target: { value: 5 } });
+        fireEvent.change(slider("Number of groups"), { target: { value: 3 } });
         fireEvent.click(button(/^update plan$/i));
-        expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ groupCount: 5 }));
+        expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ groupCount: 3 }));
     });
 
     it("turns off the sliders while the plan is being updated", () => {

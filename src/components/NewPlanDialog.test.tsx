@@ -194,10 +194,10 @@ describe("NewPlanDialog", () => {
             expect(slider("Minimum group size").closest(".MuiSlider-root")).toBe(slider("Maximum group size").closest(".MuiSlider-root"));
         });
 
-        it("starts with no minimums and the usual largest group, which are the settings the plan always had", () => {
+        it("starts with no minimum overlap, groups of at least three, and the usual largest group", () => {
             renderDialog();
             expect(slider("Minimum overlap").value).toBe("0");
-            expect(slider("Minimum group size").value).toBe("1");
+            expect(slider("Minimum group size").value).toBe("3");
             expect(slider("Maximum group size").value).toBe("10");
             expect(screen.getByText("No minimum")).toBeTruthy();
             expect(screen.getByText("Up to 10 students")).toBeTruthy();
@@ -223,17 +223,17 @@ describe("NewPlanDialog", () => {
             expect(screen.getByText("Up to 6 students")).toBeTruthy();
             setSlider("Minimum group size", 6);
             expect(screen.getByText("Exactly 6 students")).toBeTruthy();
-            setSlider("Minimum group size", 1);
-            setSlider("Maximum group size", 1);
-            expect(screen.getByText("Exactly 1 student")).toBeTruthy();
+            setSlider("Minimum group size", 3);
+            setSlider("Maximum group size", 3);
+            expect(screen.getByText("Exactly 3 students")).toBeTruthy();
         });
 
-        it("allows overlap in half hours, and group sizes from 1 to 15", () => {
+        it("allows overlap in half hours, and group sizes from 3 to 15", () => {
             renderDialog();
             expect(slider("Minimum overlap").step).toBe("0.5");
-            expect(slider("Minimum group size").min).toBe("1");
+            expect(slider("Minimum group size").min).toBe("3");
             expect(slider("Minimum group size").max).toBe("15");
-            expect(slider("Maximum group size").min).toBe("1");
+            expect(slider("Maximum group size").min).toBe("3");
             expect(slider("Maximum group size").max).toBe("15");
         });
 
@@ -344,7 +344,7 @@ describe("NewPlanDialog", () => {
         });
 
         it("shows the overlap chart in hours of real shared time", () => {
-            const students = [student("a", [window(0, "08", "12")]), student("b", [window(0, "08", "12")])];
+            const students = ["a", "b", "c"].map(id => student(id, [window(0, "08", "12")]));
             renderDialog(cohortOf(students));
             expect(barCharts()[0].series).toEqual([{ data: [4], label: "hours" }]);
         });
@@ -393,7 +393,7 @@ describe("NewPlanDialog", () => {
             const cohort = cohortOf(twelveFree());
             renderDialog(cohort);
             fireEvent.click(createButton());
-            await waitFor(() => expect(createPlan).toHaveBeenCalledWith(cohort, { name: "Plan 1", minOverlapHours: 0, minGroupSize: 1, maxGroupSize: 10 }));
+            await waitFor(() => expect(createPlan).toHaveBeenCalledWith(cohort, { name: "Plan 1", minOverlapHours: 0, minGroupSize: 3, maxGroupSize: 10 }));
         });
 
         it("trims spaces around the name", async () => {
@@ -462,8 +462,18 @@ describe("NewPlanDialog", () => {
             expect(after(charts[charts.length - 1], groups())).toBe(true);
             expect(after(slider("Maximum group size"), groups())).toBe(true);
             expect(groups().value).toBe("2");
-            expect(groups().max).toBe("12");
+            // a group is at least three students, so there can be at most a third as many groups as students
+            expect(groups().max).toBe("4");
             expect(screen.getByText("2 groups")).toBeTruthy();
+        });
+
+        it("goes up to a third as many groups as there are students, rounded up", () => {
+            const some = (count: number) => Array.from({ length: count }, (_, i) => student(`s${String(i).padStart(2, "0")}`, WHOLE_WEEKEND()));
+            const { unmount } = render(<NewPlanDialog cohort={cohortOf(some(63))} open onClose={vi.fn()} />);
+            expect(groups().max).toBe("21");
+            unmount();
+            render(<NewPlanDialog cohort={cohortOf(some(10))} open onClose={vi.fn()} />);
+            expect(groups().max).toBe("4");
         });
 
         it("has no Optimize button or progress bar any more", () => {
@@ -496,11 +506,11 @@ describe("NewPlanDialog", () => {
             expect(groups().value).toBe("3");
             expect(total("Groups")).toBe(3);
 
-            setSlider("Number of groups", 5);
+            setSlider("Number of groups", 4);
             setSlider("Minimum overlap", 1);
-            setSlider("Minimum group size", 2);
-            expect(groups().value).toBe("5");
-            expect(total("Groups")).toBe(5);
+            setSlider("Minimum group size", 3);
+            expect(groups().value).toBe("4");
+            expect(total("Groups")).toBe(4);
 
             // a different largest size takes a different number of groups
             setSlider("Maximum group size", 6);
@@ -536,7 +546,7 @@ describe("NewPlanDialog", () => {
             setSlider("Number of groups", 4);
             fireEvent.click(createButton());
             await waitFor(() => expect(createPlan).toHaveBeenCalled());
-            expect(createPlan.mock.calls[0][1]).toMatchObject({ minOverlapHours: 0, minGroupSize: 1, maxGroupSize: 10, groupCount: 4 });
+            expect(createPlan.mock.calls[0][1]).toMatchObject({ minOverlapHours: 0, minGroupSize: 3, maxGroupSize: 10, groupCount: 4 });
         });
 
         it("starts again from the number that seats everyone when the window is opened again", async () => {

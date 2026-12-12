@@ -16,14 +16,17 @@ import { PlanStats, planStats } from "../services/plan/planStats";
 /** The most hours of overlap that can be asked for. */
 export const MAX_MIN_OVERLAP_HOURS = 8;
 
-/** The ends of the group size slider: the smallest group that can be asked for, and the largest. */
-export const SMALLEST_GROUP_SIZE = 1;
+/** The ends of the group size slider: the smallest group that can be asked for, and the largest. A group is at least three students. */
+export const SMALLEST_GROUP_SIZE = 3;
 export const LARGEST_GROUP_SIZE = 15;
 
 /** The placement style a plan has until another is chosen. */
 export const DEFAULT_OPTIMIZATION_STYLE = OptimizationStyle.Country;
 
 export const GENERATION_DEFAULTS = { minOverlapHours: 0, minGroupSize: SMALLEST_GROUP_SIZE, maxGroupSize: MAX_GROUP_SIZE };
+
+/** The most groups the number of groups can be: a third of the students, rounded up, as a group is at least three students. */
+export const mostGroups = (students: number) => Math.max(1, Math.ceil(students / SMALLEST_GROUP_SIZE));
 
 /** How many groups it takes to seat everyone at the largest size; what the number of groups is until it is asked for. */
 export const groupsNeeded = (students: number, maxGroupSize: number) => Math.max(1, Math.ceil(students / Math.max(1, maxGroupSize)));
@@ -49,7 +52,7 @@ export type GenerationControls = Omit<GenerationChoice, 'optimizationStyle'> & {
     studentCount: number,
     /** the number of groups the slider shows: the one asked for, or the number it takes to seat everyone at the largest size */
     groupCountValue: number,
-    /** the most groups the slider goes to: a group for each student */
+    /** the most groups the slider goes to: a third of the students, rounded up (see mostGroups) */
     maxGroupCount: number,
     setMinOverlapHours: (hours: number) => void,
     setGroupSizeRange: (min: number, max: number) => void,
@@ -72,7 +75,7 @@ export function useGenerationControls(
     // the number of groups asked for; nothing until it is, and again when the largest group size changes, as it then takes a different number
     const [groupCount, setGroupCountChoice] = useState<number | undefined>(initial.groupCount);
     const [touched, setTouched] = useState<boolean>(false);
-    const maxGroupCount = Math.max(1, placements.length);
+    const maxGroupCount = mostGroups(placements.length);
     const groupCountValue = Math.min(groupCount ?? groupsNeeded(placements.length, maxGroupSize), maxGroupCount);
     // what is passed to the grouping: nothing, until a number is asked for
     const groupCountAsked = groupCount === undefined ? undefined : groupCountValue;
