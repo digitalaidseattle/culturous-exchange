@@ -37,7 +37,11 @@ const StudentModal: React.FC<Props> = ({ mode, student, open, onClose, onChange 
   function handleSubmit(): void {
     const errors = validationService.validate(updated);
     if (errors.length === 0) {
-      onChange(updated);
+      onChange({
+        ...updated,
+        first_name: updated.first_name?.trim() ?? updated.first_name,
+        last_name: updated.last_name?.trim() ?? updated.last_name
+      });
     } else {
       setValid(false);
     }
@@ -54,6 +58,7 @@ const StudentModal: React.FC<Props> = ({ mode, student, open, onClose, onChange 
         <DialogTitle>{mode === 'add' ? `${UI_STRINGS.NEW} ${UI_STRINGS.DETAILS}` : `${UI_STRINGS.EDIT} ${UI_STRINGS.DETAILS}`}</DialogTitle>
         <DialogContent>
           <StudentForm
+            key={student.id}
             student={updated}
             showCohort={mode === 'edit'}
             onChange={handleChange}
