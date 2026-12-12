@@ -36,7 +36,16 @@ class CEStudentListDao extends SupabaseDAO<Student> {
   find(queryModel: QueryModel, opts?: DataAccessOptions<Student>) {
     return super.find({
       ...queryModel,
-      sortField: queryModel.sortField === 'name' ? 'display_name' : queryModel.sortField
+      sortField: queryModel.sortField === 'name' ? 'display_name' : queryModel.sortField,
+      ...(queryModel.filterModel && {
+        filterModel: {
+          ...queryModel.filterModel,
+          items: queryModel.filterModel.items.map(item => ({
+            ...item,
+            field: item.field === 'name' ? 'display_name' : item.field
+          }))
+        }
+      })
     }, opts);
   }
 
