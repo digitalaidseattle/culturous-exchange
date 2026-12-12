@@ -46,8 +46,9 @@ describe("PlanSettingsDialog", () => {
     it("has the generation sliders, starting from the plan's group size", () => {
         renderDialog();
         expect(screen.getByRole("heading", { name: "Plan settings" })).toBeTruthy();
-        expect(slider("Minimum overlap").value).toBe("0");
-        expect(slider("Minimum group size").value).toBe("3");
+        expect(slider("Minimum overlap").value).toBe("2");
+        // never more than the plan's largest group
+        expect(slider("Minimum group size").value).toBe("6");
         expect(slider("Maximum group size").value).toBe("6");
     });
 
@@ -61,7 +62,7 @@ describe("PlanSettingsDialog", () => {
         expect(screen.getByText("Exactly 4 groups")).toBeTruthy();
     });
 
-    it("starts the number of groups at what it takes to seat everyone when the plan has that many", () => {
+    it("starts the number of groups at the usual range when the plan has a number within it", () => {
         const plan = planOf(6);
         // two groups of six
         plan.groups = plan.groups.slice(0, 2);
@@ -70,14 +71,16 @@ describe("PlanSettingsDialog", () => {
         renderDialog({ plan });
         expect(slider("Fewest groups").value).toBe("2");
         expect(slider("Most groups").value).toBe("2");
-        // so it follows the largest group size
+        // so it follows the group sizes
+        fireEvent.change(slider("Minimum group size"), { target: { value: 3 } });
         fireEvent.change(slider("Maximum group size"), { target: { value: 4 } });
         expect(slider("Fewest groups").value).toBe("3");
-        expect(slider("Most groups").value).toBe("3");
+        expect(slider("Most groups").value).toBe("4");
     });
 
     it("shows the groups a different number would make, as the preview", () => {
         renderDialog();
+        fireEvent.change(slider("Minimum group size"), { target: { value: 3 } });
         fireEvent.change(slider("Fewest groups"), { target: { value: 3 } });
         fireEvent.change(slider("Most groups"), { target: { value: 3 } });
         expect(total("Groups")).toBe(3);
@@ -103,6 +106,7 @@ describe("PlanSettingsDialog", () => {
         fireEvent.change(slider("Maximum group size"), { target: { value: 7 } });
         expect(total("Groups")).toBe(2);
         expect(total("Students")).toBe(12);
+        fireEvent.change(slider("Minimum group size"), { target: { value: 3 } });
         fireEvent.change(slider("Maximum group size"), { target: { value: 4 } });
         expect(total("Groups")).toBe(3);
         expect(screen.queryByText(/This is the plan as it is now/)).toBeNull();
@@ -129,9 +133,11 @@ describe("PlanSettingsDialog", () => {
         const onSubmit = vi.fn().mockImplementation(() => new Promise<void>(resolve => { finish = resolve; }));
         renderDialog({ onSubmit });
         fireEvent.change(slider("Minimum overlap"), { target: { value: 2 } });
+        fireEvent.change(slider("Minimum group size"), { target: { value: 3 } });
         fireEvent.change(slider("Maximum group size"), { target: { value: 5 } });
         fireEvent.click(button(/^update plan$/i));
-        expect(onSubmit).toHaveBeenCalledWith({ minOverlapHours: 2, minGroupSize: 3, maxGroupSize: 5, groupCountRange: undefined, optimizationStyle: "country" });
+        // the range of groups follows the group sizes: 12 students in groups of 3 to 5
+        expect(onSubmit).toHaveBeenCalledWith({ minOverlapHours: 2, minGroupSize: 3, maxGroupSize: 5, groupCountRange: { min: 3, max: 4 }, optimizationStyle: "country" });
         expect(button(/updating plan/i).disabled).toBe(true);
         expect(button(/^cancel$/i).disabled).toBe(true);
         finish();
@@ -198,5 +204,20 @@ describe("PlanSettingsDialog", () => {
     it("says that updating replaces moves made by hand", () => {
         renderDialog();
         expect(screen.getByText(/regroups all of its students/)).toBeTruthy();
+    });
+
+    it("is wide enough for the preview to be laid out like a plan card", () => {
+        renderDialog();
+        // the charts sit side by side from 960 pixels of room, which a medium window (900) never has
+        expect(screen.getByRole("dialog").closest(".MuiDialog-paper") ?? screen.getByRole("dialog")).toBeTruthy();
+        expect(document.querySelector(".MuiDialog-paperWidthLg")).toBeTruthy();
+        expect(document.querySelector(".MuiDialog-paperWidthMd")).toBeNull();
+    });
+
+    it("starts the number of groups at the plan's own when it is outside the usual range", () => {
+        // four groups of three: the usual range for 12 students in groups of up to 6 is exactly 2
+        renderDialog();
+        expect(slider("Fewest groups").value).toBe("4");
+        expect(slider("Most groups").value).toBe("4");
     });
 });

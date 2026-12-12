@@ -62,6 +62,8 @@ const slider = (name: string) => screen.getByRole("slider", { name }) as HTMLInp
 const barCharts = () => screen.getAllByTestId("bar-chart").map(chart => JSON.parse(chart.dataset.props!) as { xAxis: { data: string[] }[], series: { data: number[], label: string }[] });
 const setSlider = (name: string, value: number) => fireEvent.change(slider(name), { target: { value } });
 const waitlistTotal = () => total("Waitlisted students");
+// the plan's usual starting settings ask for 2 hours of overlap and groups of 6 or more; some tests want the groupings without those
+const relaxed = () => { setSlider("Minimum overlap", 0); setSlider("Minimum group size", 3); };
 const createButton = () => screen.getByRole("button", { name: /create plan|creating/i }) as HTMLButtonElement;
 
 describe("NewPlanDialog", () => {
@@ -195,13 +197,13 @@ describe("NewPlanDialog", () => {
             expect(slider("Minimum group size").closest(".MuiSlider-root")).toBe(slider("Maximum group size").closest(".MuiSlider-root"));
         });
 
-        it("starts with no minimum overlap, groups of at least three, and the usual largest group", () => {
+        it("starts with 2 hours of minimum overlap and groups of 6 to 10 students", () => {
             renderDialog();
-            expect(slider("Minimum overlap").value).toBe("0");
-            expect(slider("Minimum group size").value).toBe("3");
+            expect(slider("Minimum overlap").value).toBe("2");
+            expect(slider("Minimum group size").value).toBe("6");
             expect(slider("Maximum group size").value).toBe("10");
-            expect(screen.getByText("No minimum")).toBeTruthy();
-            expect(screen.getByText("Up to 10 students")).toBeTruthy();
+            expect(screen.getByText("2 hours")).toBeTruthy();
+            expect(screen.getByText("6 to 10 students")).toBeTruthy();
         });
 
         it("says what a minimum is as it changes, with units", () => {
@@ -220,6 +222,8 @@ describe("NewPlanDialog", () => {
 
         it("says \"Up to\" when there is no minimum size, and \"Exactly\" when both ends meet", () => {
             renderDialog();
+            setSlider("Minimum group size", 3);
+            expect(screen.getByText("Up to 10 students")).toBeTruthy();
             setSlider("Maximum group size", 6);
             expect(screen.getByText("Up to 6 students")).toBeTruthy();
             setSlider("Minimum group size", 6);
@@ -304,6 +308,7 @@ describe("NewPlanDialog", () => {
 
         it("updates the groups as the largest group size changes", () => {
             renderDialog();
+            relaxed();
             expect(total("Groups")).toBe(2);
             // twelve students in groups of at most 4 take three groups
             setSlider("Maximum group size", 4);
@@ -320,8 +325,8 @@ describe("NewPlanDialog", () => {
 
         it("waitlists students who do not fit when the largest group is small and the minimum is high", () => {
             renderDialog();
-            setSlider("Maximum group size", 5);
             setSlider("Minimum group size", 5);
+            setSlider("Maximum group size", 5);
             // three groups of 4 cannot reach 5, so they are broken up, and two groups of 5 are formed from what is left
             expect(total("Students")).toBe(12);
             expect(total("Waitlisted students")).toBe(2);
@@ -339,14 +344,20 @@ describe("NewPlanDialog", () => {
             // eleven free all weekend, one free only Friday 8 to 9
             const students = [...Array.from({ length: 11 }, (_, i) => student(`a${String(i).padStart(2, "0")}`, WHOLE_WEEKEND())), student("z", [window(0, "08", "09")])];
             renderDialog(cohortOf(students));
+            setSlider("Minimum group size", 3);
+            // the usual 2 hours leaves out the one who is free for an hour
+            expect(total("Waitlisted students")).toBe(1);
+            setSlider("Minimum overlap", 0);
             expect(total("Waitlisted students")).toBe(0);
-            setSlider("Minimum overlap", 2);
+            setSlider("Minimum overlap", 1.5);
             expect(total("Waitlisted students")).toBe(1);
         });
 
         it("shows the overlap chart in hours of real shared time", () => {
             const students = ["a", "b", "c"].map(id => student(id, [window(0, "08", "12")]));
             renderDialog(cohortOf(students));
+            // three students are fewer than the usual smallest group
+            setSlider("Minimum group size", 3);
             expect(barCharts()[0].series).toEqual([{ data: [4], label: "hours" }]);
         });
 
@@ -385,7 +396,7 @@ describe("NewPlanDialog", () => {
             fireEvent.click(createButton());
 
             await waitFor(() => expect(navigate).toHaveBeenCalledWith("/plan/new-plan"));
-            expect(createPlan).toHaveBeenCalledWith(cohort, { name: "Spring Groups", minOverlapHours: 1.5, minGroupSize: 4, maxGroupSize: 8 }, expect.any(Function));
+            expect(createPlan).toHaveBeenCalledWith(cohort, { name: "Spring Groups", minOverlapHours: 1.5, minGroupSize: 4, maxGroupSize: 8, groupCountRange: { min: 2, max: 3 } }, expect.any(Function));
             expect(onClose).toHaveBeenCalled();
             expect(notifications.success).toHaveBeenCalledWith("Plan My Plan created.");
         });
@@ -394,7 +405,7 @@ describe("NewPlanDialog", () => {
             const cohort = cohortOf(twelveFree());
             renderDialog(cohort);
             fireEvent.click(createButton());
-            await waitFor(() => expect(createPlan).toHaveBeenCalledWith(cohort, { name: "Plan 1", minOverlapHours: 0, minGroupSize: 3, maxGroupSize: 10 }, expect.any(Function)));
+            await waitFor(() => expect(createPlan).toHaveBeenCalledWith(cohort, { name: "Plan 1", minOverlapHours: 2, minGroupSize: 6, maxGroupSize: 10, groupCountRange: { min: 2, max: 2 } }, expect.any(Function)));
         });
 
         it("trims spaces around the name", async () => {
@@ -541,6 +552,7 @@ describe("NewPlanDialog", () => {
 
         it("makes that many groups when the range is one number, spreading the students out when that is more", () => {
             renderDialog();
+            relaxed();
             setSlider("Most groups", 4);
             setSlider("Fewest groups", 4);
             expect(screen.getByText("Exactly 4 groups")).toBeTruthy();
@@ -569,11 +581,17 @@ describe("NewPlanDialog", () => {
             expect(waitlistTotal()).toBe(0);
         });
 
-        it("follows the largest group size until a range is asked for, and keeps it through other settings", () => {
+        it("follows the group sizes until a range is asked for, and keeps it through other settings", () => {
             renderDialog();
+            // twelve students: from the groups it takes at the largest size to the groups the smallest size can fill
+            expect(fewest().value).toBe("2");
+            expect(most().value).toBe("2");
+            relaxed();
+            expect(fewest().value).toBe("2");
+            expect(most().value).toBe("4");
             setSlider("Maximum group size", 4);
             expect(fewest().value).toBe("3");
-            expect(most().value).toBe("3");
+            expect(most().value).toBe("4");
             expect(total("Groups")).toBe(3);
 
             setSlider("Most groups", 4);
@@ -587,7 +605,7 @@ describe("NewPlanDialog", () => {
             // a different largest size takes a different number of groups
             setSlider("Maximum group size", 6);
             expect(fewest().value).toBe("2");
-            expect(most().value).toBe("2");
+            expect(most().value).toBe("4");
             expect(total("Groups")).toBe(2);
         });
 
@@ -607,11 +625,11 @@ describe("NewPlanDialog", () => {
             await waitFor(() => expect(navigate).toHaveBeenCalled());
         });
 
-        it("creates the plan with no range when none was asked for", async () => {
+        it("creates the plan with the range it started with when none was asked for", async () => {
             renderDialog();
             fireEvent.click(createButton());
             await waitFor(() => expect(createPlan).toHaveBeenCalled());
-            expect(createPlan.mock.calls[0][1].groupCountRange).toBeUndefined();
+            expect(createPlan.mock.calls[0][1].groupCountRange).toEqual({ min: 2, max: 2 });
             expect(createPlan.mock.calls[0][1]).not.toHaveProperty("shuffleSeed");
         });
 
@@ -621,10 +639,10 @@ describe("NewPlanDialog", () => {
             setSlider("Most groups", 4);
             fireEvent.click(createButton());
             await waitFor(() => expect(createPlan).toHaveBeenCalled());
-            expect(createPlan.mock.calls[0][1]).toMatchObject({ minOverlapHours: 0, minGroupSize: 3, maxGroupSize: 10, groupCountRange: { min: 2, max: 4 } });
+            expect(createPlan.mock.calls[0][1]).toMatchObject({ minOverlapHours: 2, minGroupSize: 6, maxGroupSize: 10, groupCountRange: { min: 2, max: 4 } });
         });
 
-        it("starts again from the number that seats everyone when the window is opened again", async () => {
+        it("starts again from the usual range when the window is opened again", async () => {
             const cohort = cohortOf(twelveFree());
             const { rerender } = render(<NewPlanDialog cohort={cohort} open onClose={vi.fn()} />);
             setSlider("Most groups", 4);

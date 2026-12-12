@@ -50,7 +50,7 @@ const Setting: React.FC<{
 /** The sliders, with the help text under them. */
 export const GenerationSliders: React.FC<{ controls: GenerationControls, disabled: boolean }> =
     ({ controls, disabled }) => {
-        const { minOverlapHours, minGroupSize, maxGroupSize, groupCountValue, maxGroupCount } = controls;
+        const { minOverlapHours, minGroupSize, maxGroupSize, groupCountRange: groupCountValue, maxGroupCount } = controls;
         return (
             <Box>
                 <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', columnGap: 4, rowGap: 1 }}>
