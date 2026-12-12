@@ -10,7 +10,7 @@
 import { useMemo, useState } from "react";
 import { OptimizationStyle, Placement, Plan } from "../api/types";
 import { MAX_GROUP_SIZE, UI_STRINGS } from "../constants";
-import { generatePlan } from "../services/plan/planGeneration";
+import { generatePlan, GroupCountRange } from "../services/plan/planGeneration";
 import { PlanStats, planStats } from "../services/plan/planStats";
 
 /** The most hours of overlap that can be asked for. */
@@ -36,8 +36,8 @@ export type GenerationChoice = {
     minOverlapHours: number,
     minGroupSize: number,
     maxGroupSize: number,
-    /** how many groups to make; nothing means enough for everyone at the largest size */
-    groupCount?: number,
+    /** the least and the most groups to make; nothing means enough for everyone at the largest size */
+    groupCountRange?: GroupCountRange,
     /** how students are placed when more than one group fits; see OPTIMIZATION_STYLES */
     optimizationStyle?: OptimizationStyle
 };
@@ -50,13 +50,13 @@ export type GenerationControls = Omit<GenerationChoice, 'optimizationStyle'> & {
     showingCurrent: boolean,
     /** how many students there are to group */
     studentCount: number,
-    /** the number of groups the slider shows: the one asked for, or the number it takes to seat everyone at the largest size */
-    groupCountValue: number,
+    /** the range of the number of groups the slider shows: the one asked for, or the number it takes to seat everyone at the largest size */
+    groupCountValue: GroupCountRange,
     /** the most groups the slider goes to: a third of the students, rounded up (see mostGroups) */
     maxGroupCount: number,
     setMinOverlapHours: (hours: number) => void,
     setGroupSizeRange: (min: number, max: number) => void,
-    setGroupCount: (count: number) => void,
+    setGroupCountRange: (min: number, max: number) => void,
     setOptimizationStyle: (style: OptimizationStyle) => void
 };
 
@@ -72,24 +72,30 @@ export function useGenerationControls(
     const [minGroupSize, setMinGroupSize] = useState<number>(initial.minGroupSize ?? GENERATION_DEFAULTS.minGroupSize);
     const [maxGroupSize, setMaxGroupSize] = useState<number>(initial.maxGroupSize ?? GENERATION_DEFAULTS.maxGroupSize);
     const [optimizationStyle, setOptimizationStyle] = useState<OptimizationStyle>(initial.optimizationStyle ?? DEFAULT_OPTIMIZATION_STYLE);
-    // the number of groups asked for; nothing until it is, and again when the largest group size changes, as it then takes a different number
-    const [groupCount, setGroupCountChoice] = useState<number | undefined>(initial.groupCount);
+    // the numbers of groups asked for; nothing until they are, and again when the largest group size changes, as it then takes a different number
+    const [groupCountRange, setGroupCountRangeChoice] = useState<GroupCountRange | undefined>(initial.groupCountRange);
     const [touched, setTouched] = useState<boolean>(false);
     const maxGroupCount = mostGroups(placements.length);
-    const groupCountValue = Math.min(groupCount ?? groupsNeeded(placements.length, maxGroupSize), maxGroupCount);
-    // what is passed to the grouping: nothing, until a number is asked for
-    const groupCountAsked = groupCount === undefined ? undefined : groupCountValue;
+    const needed = Math.min(groupsNeeded(placements.length, maxGroupSize), maxGroupCount);
+    const groupCountValue: GroupCountRange = groupCountRange
+        ? { min: Math.min(groupCountRange.min, maxGroupCount), max: Math.min(groupCountRange.max, maxGroupCount) }
+        : { min: needed, max: needed };
+    // what is passed to the grouping: nothing, until a range is asked for
+    const asked = groupCountRange !== undefined;
+    const fewestAsked = groupCountValue.min;
+    const mostAsked = groupCountValue.max;
+    const groupCountAsked = useMemo(() => asked ? { min: fewestAsked, max: mostAsked } : undefined, [asked, fewestAsked, mostAsked]);
 
     // The grouping the settings give
     const stats = useMemo(() => {
-        const generated = generatePlan(placements, { maxGroupSize, groupCount: groupCountAsked, minOverlapHours, minGroupSize, optimizationStyle });
+        const generated = generatePlan(placements, { maxGroupSize, groupCountRange: groupCountAsked, minOverlapHours, minGroupSize, optimizationStyle });
         return planStats({ groups: generated.groups, placements: generated.placements } as unknown as Plan);
     }, [placements, minOverlapHours, minGroupSize, maxGroupSize, groupCountAsked, optimizationStyle]);
 
     const changed = () => setTouched(true);
 
     return {
-        minOverlapHours, minGroupSize, maxGroupSize, groupCount: groupCountAsked, optimizationStyle,
+        minOverlapHours, minGroupSize, maxGroupSize, groupCountRange: groupCountAsked, optimizationStyle,
         stats: !touched && current ? current : stats,
         showingCurrent: !touched && Boolean(current),
         studentCount: placements.length,
@@ -100,11 +106,11 @@ export function useGenerationControls(
             setMinGroupSize(min);
             if (max !== maxGroupSize) {
                 setMaxGroupSize(max);
-                setGroupCountChoice(undefined);
+                setGroupCountRangeChoice(undefined);
             }
             changed();
         },
-        setGroupCount: (count) => { setGroupCountChoice(count); changed(); },
+        setGroupCountRange: (min, max) => { setGroupCountRangeChoice({ min, max }); changed(); },
         setOptimizationStyle: (style) => { setOptimizationStyle(style); changed(); }
     };
 }
@@ -118,4 +124,15 @@ export const groupSizeText = (min: number, max: number) => {
     return min === SMALLEST_GROUP_SIZE
         ? `${UI_STRINGS.UP_TO} ${students(max)}`
         : `${min} ${UI_STRINGS.TO} ${students(max)}`;
+};
+
+/** The range of the number of groups in words: "5 to 8 groups", "Up to 8 groups", "Exactly 7 groups". */
+export const groupCountText = (min: number, max: number) => {
+    const groups = (count: number) => `${count} ${count === 1 ? UI_STRINGS.UNIT_GROUP : UI_STRINGS.UNIT_GROUPS}`;
+    if (min === max) {
+        return `${UI_STRINGS.EXACTLY} ${groups(max)}`;
+    }
+    return min === 1
+        ? `${UI_STRINGS.UP_TO} ${groups(max)}`
+        : `${min} ${UI_STRINGS.TO} ${groups(max)}`;
 };

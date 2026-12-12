@@ -51,13 +51,14 @@ describe("PlanSettingsDialog", () => {
         expect(slider("Maximum group size").value).toBe("6");
     });
 
-    it("has a Number of groups slider, starting from the plan's own number of groups", () => {
+    it("has a Number of groups range slider, starting from the plan's own number of groups", () => {
         renderDialog();
         // twelve students in groups of at most six would take two groups, but the plan has four
-        expect(slider("Number of groups").value).toBe("4");
+        expect(slider("Fewest groups").value).toBe("4");
+        expect(slider("Most groups").value).toBe("4");
         // and a group is at least three students, so there can be at most four
-        expect(slider("Number of groups").max).toBe("4");
-        expect(screen.getByText("4 groups")).toBeTruthy();
+        expect(slider("Most groups").max).toBe("4");
+        expect(screen.getByText("Exactly 4 groups")).toBeTruthy();
     });
 
     it("starts the number of groups at what it takes to seat everyone when the plan has that many", () => {
@@ -67,19 +68,23 @@ describe("PlanSettingsDialog", () => {
         plan.placements.forEach((p, i) => { p.group_id = `g${i % 2}`; });
         plan.groups.forEach(g => { g.placements = plan.placements.filter(p => p.group_id === g.id); });
         renderDialog({ plan });
-        expect(slider("Number of groups").value).toBe("2");
+        expect(slider("Fewest groups").value).toBe("2");
+        expect(slider("Most groups").value).toBe("2");
         // so it follows the largest group size
         fireEvent.change(slider("Maximum group size"), { target: { value: 4 } });
-        expect(slider("Number of groups").value).toBe("3");
+        expect(slider("Fewest groups").value).toBe("3");
+        expect(slider("Most groups").value).toBe("3");
     });
 
     it("shows the groups a different number would make, as the preview", () => {
         renderDialog();
-        fireEvent.change(slider("Number of groups"), { target: { value: 3 } });
+        fireEvent.change(slider("Fewest groups"), { target: { value: 3 } });
+        fireEvent.change(slider("Most groups"), { target: { value: 3 } });
         expect(total("Groups")).toBe(3);
         expect(total("Students")).toBe(12);
         expect(screen.queryByText(/This is the plan as it is now/)).toBeNull();
-        fireEvent.change(slider("Number of groups"), { target: { value: 1 } });
+        fireEvent.change(slider("Fewest groups"), { target: { value: 1 } });
+        fireEvent.change(slider("Most groups"), { target: { value: 1 } });
         expect(total("Groups")).toBe(1);
         expect(total("Waitlisted students")).toBe(6);
     });
@@ -126,7 +131,7 @@ describe("PlanSettingsDialog", () => {
         fireEvent.change(slider("Minimum overlap"), { target: { value: 2 } });
         fireEvent.change(slider("Maximum group size"), { target: { value: 5 } });
         fireEvent.click(button(/^update plan$/i));
-        expect(onSubmit).toHaveBeenCalledWith({ minOverlapHours: 2, minGroupSize: 3, maxGroupSize: 5, groupCount: undefined, optimizationStyle: "country" });
+        expect(onSubmit).toHaveBeenCalledWith({ minOverlapHours: 2, minGroupSize: 3, maxGroupSize: 5, groupCountRange: undefined, optimizationStyle: "country" });
         expect(button(/updating plan/i).disabled).toBe(true);
         expect(button(/^cancel$/i).disabled).toBe(true);
         finish();
@@ -171,20 +176,22 @@ describe("PlanSettingsDialog", () => {
     it("hands over the plan's own number of groups when nothing was changed, so updating keeps it", () => {
         const { onSubmit } = renderDialog();
         fireEvent.click(button(/^update plan$/i));
-        expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ groupCount: 4, maxGroupSize: 6 }));
+        expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ groupCountRange: { min: 4, max: 4 }, maxGroupSize: 6 }));
     });
 
-    it("hands over the number of groups that was set", () => {
+    it("hands over the range of the number of groups that was set", () => {
         const { onSubmit } = renderDialog();
-        fireEvent.change(slider("Number of groups"), { target: { value: 3 } });
+        fireEvent.change(slider("Fewest groups"), { target: { value: 2 } });
+        fireEvent.change(slider("Most groups"), { target: { value: 3 } });
         fireEvent.click(button(/^update plan$/i));
-        expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ groupCount: 3 }));
+        expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ groupCountRange: { min: 2, max: 3 } }));
     });
 
     it("turns off the sliders while the plan is being updated", () => {
         renderDialog({ onSubmit: vi.fn().mockReturnValue(new Promise(() => { })) });
         fireEvent.click(button(/^update plan$/i));
-        expect(slider("Number of groups").disabled).toBe(true);
+        expect(slider("Fewest groups").disabled).toBe(true);
+        expect(slider("Most groups").disabled).toBe(true);
         expect(slider("Maximum group size").disabled).toBe(true);
     });
 

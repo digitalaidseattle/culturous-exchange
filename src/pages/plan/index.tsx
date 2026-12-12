@@ -17,6 +17,7 @@ import { Identifier, useNotifications } from "@digitalaidseattle/core";
 import { CECohortDao } from "../../api/ceCohortDao";
 import { CEPlanDao } from "../../api/cePlanDao";
 import { Cohort, Plan } from "../../api/types";
+import { useProgressToast } from "../../components/ProgressToast";
 import { GenerationChoice } from "../../components/useGenerationControls";
 import PlanSettingsDialog from "../../components/PlanSettingsDialog";
 import { UI_STRINGS } from '../../constants';
@@ -45,6 +46,7 @@ const PlanPage: React.FC = () => {
   const [viewDetails, setViewDetails] = useState<ViewDetails>({ showGroupDetails: false, showStudentDetails: false });
 
   const notifications = useNotifications();
+  const progressToast = useProgressToast();
 
   useEffect(() => {
     refreshPlan(planId!);
@@ -119,7 +121,7 @@ const PlanPage: React.FC = () => {
   // and the settings window stays open, so the settings can be tried again.
   async function handleSettingsChange(settings: GenerationChoice): Promise<void> {
     try {
-      const seededPlan = await applyPlanSettings(plan!, settings);
+      const seededPlan = await progressToast.track(`${UI_STRINGS.PROGRESS_UPDATING_PLAN} ${plan!.name}`, report => applyPlanSettings(plan!, settings, report));
       notifications.success(`Plan ${seededPlan.name} updated successfully`);
       setPlan(seededPlan);
       setShowSettings(false);

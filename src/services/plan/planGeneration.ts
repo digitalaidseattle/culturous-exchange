@@ -10,7 +10,9 @@
  *  1. Make the empty groups: as many as the group count asks for, or, when none is
  *     given, enough for everyone: the number of students divided by the largest
  *     group allowed, rounded up. Every group starts with the whole program
- *     weekend as its shared time.
+ *     weekend as its shared time. When a range of group counts is given, steps 1
+ *     to 4 are run for each count in it, and the smallest count that waitlists the
+ *     fewest students is kept.
  *  2. Place students one at a time, anchor students first. A student can join a
  *     group that is not full and shares enough time with them. Joining narrows
  *     the group's shared time down to the time everyone in it has. Of the groups
@@ -39,14 +41,18 @@ import { MAX_GROUP_SIZE } from '../../constants';
 import { CEGroupService } from '../group/ceGroupService';
 import { CETimeWindowService } from '../time/ceTimeWindowService';
 
+/** A least and a most number of groups, both counts included. */
+export type GroupCountRange = { min: number, max: number };
+
 export type GenerationSettings = {
     /** the most students in a group; defaults to MAX_GROUP_SIZE */
     maxGroupSize?: number;
     /**
      * how many groups to make to begin with; nothing means enough for everyone at the largest size. Fewer groups than
      * that leave students on the waitlist; more spread the students out, and a group left with no one is dropped.
+     * With a range, every count in it is tried and the smallest count that waitlists the fewest students is used.
      */
-    groupCount?: number;
+    groupCountRange?: GroupCountRange;
     /** groups with fewer students than this are broken up; 1 means no minimum */
     minGroupSize?: number;
     /** the least shared time, in hours, a student may leave a group with; 0 means any shared time */
@@ -58,7 +64,7 @@ export type GenerationSettings = {
     optimizationStyle?: OptimizationStyle;
 };
 
-type ResolvedSettings = Required<Omit<GenerationSettings, 'groupCount'>> & {
+type ResolvedSettings = Required<Omit<GenerationSettings, 'groupCountRange'>> & {
     /** the numbers behind the 'random' style, always the same, so the preview matches the saved plan */
     random: () => number;
 };
@@ -158,7 +164,8 @@ function inPlacementOrder(placements: Placement[]): Placement[] {
     return [...anchors, ...others];
 }
 
-export function generatePlan(placements: Placement[], options: GenerationSettings = {}, planId?: Identifier | null): GeneratedPlan {
+/** The grouping with this many groups to begin with. */
+function generateWithCount(placements: Placement[], options: GenerationSettings, groupCount: number, planId?: Identifier | null): GeneratedPlan {
     const maxGroupSize = Math.max(1, options.maxGroupSize ?? MAX_GROUP_SIZE);
     const settings: ResolvedSettings = {
         maxGroupSize,
@@ -173,8 +180,6 @@ export function generatePlan(placements: Placement[], options: GenerationSetting
     const ordered = inPlacementOrder(placements.map(placement => ({ ...placement, group_id: null }) as Placement));
 
     const groupService = CEGroupService.getInstance();
-    // as many groups as asked for, or enough for everyone
-    const groupCount = Math.max(0, Math.floor(options.groupCount ?? Math.ceil(ordered.length / maxGroupSize)));
     let groups: Group[] = Array.from({ length: groupCount }, (_, i) => {
         const group = { id: uuid(), plan_id: planId ?? undefined, name: `Group ${i + 1}`, country_count: 0, placements: [] } as unknown as Group;
         group.time_windows = groupService.createDefaultTimewindows(group);
@@ -199,4 +204,30 @@ export function generatePlan(placements: Placement[], options: GenerationSetting
 
     groups.forEach((group, i) => group.name = `Group ${i + 1}`);
     return { groups, placements: ordered };
+}
+
+/**
+ * Groups the students. With a range of group counts, every count in it is tried and the grouping with the fewest
+ * students on the waitlist is kept; of those that tie, the one with the fewest groups.
+ */
+export function generatePlan(placements: Placement[], options: GenerationSettings = {}, planId?: Identifier | null): GeneratedPlan {
+    const maxGroupSize = Math.max(1, options.maxGroupSize ?? MAX_GROUP_SIZE);
+    const needed = Math.ceil(placements.length / maxGroupSize);
+    const range = options.groupCountRange;
+    if (!range) {
+        return generateWithCount(placements, options, needed, planId);
+    }
+    const fewest = Math.max(0, Math.floor(range.min));
+    const most = Math.max(fewest, Math.floor(range.max));
+    let best: GeneratedPlan | null = null;
+    let bestWaitlisted = Infinity;
+    for (let count = fewest; count <= most; count++) {
+        const generated = generateWithCount(placements, options, count, planId);
+        const waitlisted = generated.placements.filter(placement => !placement.group_id).length;
+        if (waitlisted < bestWaitlisted) {
+            best = generated;
+            bestWaitlisted = waitlisted;
+        }
+    }
+    return best!;
 }

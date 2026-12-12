@@ -80,4 +80,24 @@ describe("planGenerator", () => {
         expect(result[1].name).toBe("Group 2");
     });
 
+    it("emptyPlan reports each placement cleared and each group deleted", async () => {
+        const plan = {
+            id: "test",
+            placements: [{ student_id: "1" }, { student_id: "2" }] as Placement[],
+            groups: [{ id: "g1", time_windows: [] }] as unknown as Group[]
+        } as Plan;
+        vi.spyOn(placementService, "updatePlacement").mockResolvedValue({} as Placement);
+        vi.spyOn(groupService, "deleteGroup").mockResolvedValue();
+        vi.spyOn(planDao, "getById").mockResolvedValue({ id: "test" } as Plan);
+
+        const reports: { step: string, done: number, total: number }[] = [];
+        await PlanGenerator.getInstance().emptyPlan(plan, progress => reports.push({ ...progress }));
+
+        expect(reports).toEqual([
+            { step: "clearing", done: 0, total: 3 },
+            { step: "clearing", done: 1, total: 3 },
+            { step: "clearing", done: 2, total: 3 },
+            { step: "clearing", done: 3, total: 3 }
+        ]);
+    });
 });

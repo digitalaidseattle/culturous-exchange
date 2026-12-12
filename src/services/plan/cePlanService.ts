@@ -13,6 +13,7 @@ import { Cohort, OptimizationStyle, Placement, Plan, Student } from "../../api/t
 import { SERVICE_ERRORS, UI_STRINGS } from '../../constants';
 import { CEPlacementService } from '../cePlacementService';
 import { CEGroupService } from "../group/ceGroupService";
+import { PlanProgressListener } from "./planProgress";
 
 class CEPlanService {
   private static instance: CEPlanService;
@@ -100,17 +101,26 @@ class CEPlanService {
     }
   }
 
-  async save(plan: Plan): Promise<Plan> {
+  /** Saves the plan, then each of its groups, then each placement. `onProgress` is told after each one is saved. */
+  async save(plan: Plan, onProgress?: PlanProgressListener): Promise<Plan> {
     const planDao = CEPlanDao.getInstance();
     const groupService = CEGroupService.getInstance();
     const placementService = CEPlacementService.getInstance();
 
+    const total = 1 + plan.groups.length + plan.placements.length;
+    let done = 0;
+    const saved = () => onProgress?.({ step: 'saving', done: ++done, total });
+    onProgress?.({ step: 'saving', done, total });
+
     await planDao.upsert(plan);
+    saved();
     for (const group of plan.groups) {
       await groupService.save(group)
+      saved();
     }
     for (const placement of plan.placements) {
       await placementService.save(placement)
+      saved();
     }
     return plan
   }

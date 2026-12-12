@@ -20,6 +20,7 @@ import {
 } from "@digitalaidseattle/core";
 import { LayoutConfigurationProvider } from "@digitalaidseattle/mui";
 
+import { ProgressToastProvider } from './components/ProgressToast';
 import { routes } from './pages/routes';
 import {
   SupabaseAuthService,
@@ -56,7 +57,9 @@ const App: React.FC = () => {
           <UserContextProvider>
             <RefreshContextProvider>
               <LayoutConfigurationProvider configuration={Config}>
-                <RouterProvider router={router} />
+                <ProgressToastProvider>
+                  <RouterProvider router={router} />
+                </ProgressToastProvider>
               </LayoutConfigurationProvider>
             </RefreshContextProvider>
           </UserContextProvider>

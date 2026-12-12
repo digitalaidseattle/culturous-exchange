@@ -28,12 +28,14 @@ import type { GenerationChoice } from "./useGenerationControls";
 import PlanSettingsDialog from "./PlanSettingsDialog";
 import { PlanStatusChip } from "./PlanStatusChip";
 import { PlanSummary } from "./PlanSummary";
+import { useProgressToast } from "./ProgressToast";
 
 export const PlanCard = (props: { planId: Identifier }) => {
     const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
     const [plan, setPlan] = useState<Plan>();
     const showMenu = Boolean(anchorEl);
     const notifications = useNotifications();
+    const progressToast = useProgressToast();
     const { refresh, setRefresh } = useContext(RefreshContext);
     const [openDeleteDialog, setOpenDeleteDialog] = useState<boolean>(false);
     const [openEditDialog, setOpenEditDialog] = useState<boolean>(false);
@@ -102,7 +104,7 @@ export const PlanCard = (props: { planId: Identifier }) => {
             return;
         }
         try {
-            const updated = await applyPlanSettings(plan, settings);
+            const updated = await progressToast.track(`${UI_STRINGS.PROGRESS_UPDATING_PLAN} ${plan.name}`, report => applyPlanSettings(plan, settings, report));
             notifications.success(`Plan ${updated.name} updated successfully`);
             setPlan(updated);
             setShowSettings(false);

@@ -1,8 +1,8 @@
 /**
  *  PlanSettingsDialog.tsx
  *
- *  The settings of an existing plan: the least shared time, the range of group sizes and the number
- *  of groups, with a preview of the groups they would make (the numbers of groups, students and
+ *  The settings of an existing plan: the least shared time, the range of group sizes and the range
+ *  of the number of groups, with a preview of the groups they would make (the numbers of groups, students and
  *  waitlisted students, and the three charts), as in the Create New Plan window. "Update plan" is
  *  what regroups the plan's students and saves it; Cancel leaves the plan as it is.
  *
@@ -39,7 +39,9 @@ const PlanSettingsContent: React.FC<Omit<Props, 'isOpen'>> = ({ plan, onClose, o
     {
       maxGroupSize,
       // the plan's own number of groups, unless it is the number that seats everyone, which is what the slider starts at anyway
-      groupCount: plan.groups.length > 0 && plan.groups.length !== groupsNeeded(placements.length, maxGroupSize) ? plan.groups.length : undefined,
+      groupCountRange: plan.groups.length > 0 && plan.groups.length !== groupsNeeded(placements.length, maxGroupSize)
+        ? { min: plan.groups.length, max: plan.groups.length }
+        : undefined,
       // a plan with a style this version does not know starts from the default
       optimizationStyle: OPTIMIZATION_STYLES.some(style => style.value === plan.optimization_style) ? plan.optimization_style : DEFAULT_OPTIMIZATION_STYLE
     },
@@ -56,7 +58,7 @@ const PlanSettingsContent: React.FC<Omit<Props, 'isOpen'>> = ({ plan, onClose, o
         minOverlapHours: controls.minOverlapHours,
         minGroupSize: controls.minGroupSize,
         maxGroupSize: controls.maxGroupSize,
-        groupCount: controls.groupCount,
+        groupCountRange: controls.groupCountRange,
         optimizationStyle: controls.optimizationStyle
       });
     } finally {

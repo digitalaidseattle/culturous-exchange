@@ -261,7 +261,7 @@ describe("CreateCohortDialog", () => {
             expect(screen.getByRole("slider", { name: "Minimum overlap" })).toBeTruthy();
             expect(screen.getByRole("slider", { name: "Minimum group size" })).toBeTruthy();
             expect(screen.getByRole("slider", { name: "Maximum group size" })).toBeTruthy();
-            expect(screen.getByRole("slider", { name: "Number of groups" })).toBeTruthy();
+            expect(screen.getByRole("slider", { name: "Most groups" })).toBeTruthy();
             expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
             expect(screen.getByRole("button", { name: "Create plan" })).toBeTruthy();
         });

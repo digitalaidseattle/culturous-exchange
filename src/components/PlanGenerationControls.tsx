@@ -3,7 +3,7 @@
  *
  *  What the Create New Plan window and the plan settings window share: the sliders for the settings
  *  that decide how students are grouped (the least shared time, the range of group sizes and the
- *  number of groups). The state, including the preview of the groups the settings would make, is
+ *  range of the number of groups). The state, including the preview of the groups the settings would make, is
  *  in `useGenerationControls`; `GenerationSliders` draws the sliders.
  *
  *  @copyright 2026 Digital Aid Seattle
@@ -12,7 +12,7 @@
 import { Box, Slider, Stack, Typography } from "@mui/material";
 import { UI_STRINGS } from "../constants";
 import { formatNumber } from "../services/plan/planStats";
-import { GenerationControls, groupSizeText, LARGEST_GROUP_SIZE, MAX_MIN_OVERLAP_HOURS, SMALLEST_GROUP_SIZE } from "./useGenerationControls";
+import { GenerationControls, groupCountText, groupSizeText, LARGEST_GROUP_SIZE, MAX_MIN_OVERLAP_HOURS, SMALLEST_GROUP_SIZE } from "./useGenerationControls";
 
 /** Sliders with more steps than this have no mark at each step, which would run together. */
 const MOST_MARKS = 20;
@@ -81,14 +81,17 @@ export const GenerationSliders: React.FC<{ controls: GenerationControls, disable
                         }} />
                     <Setting
                         label={UI_STRINGS.GROUP_COUNT_LABEL}
-                        valueText={`${groupCountValue} ${groupCountValue === 1 ? UI_STRINGS.UNIT_GROUP : UI_STRINGS.UNIT_GROUPS}`}
-                        sliderLabels={[UI_STRINGS.GROUP_COUNT_LABEL]}
-                        value={groupCountValue}
+                        valueText={groupCountText(groupCountValue.min, groupCountValue.max)}
+                        sliderLabels={[UI_STRINGS.MIN_GROUP_COUNT_LABEL, UI_STRINGS.MAX_GROUP_COUNT_LABEL]}
+                        value={[groupCountValue.min, groupCountValue.max]}
                         min={1}
                         max={maxGroupCount}
                         step={1}
                         disabled={disabled || maxGroupCount === 1}
-                        onChange={(value) => controls.setGroupCount(value as number)} />
+                        onChange={(value) => {
+                            const [fewest, most] = value as number[];
+                            controls.setGroupCountRange(fewest, most);
+                        }} />
                 </Box>
                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', marginTop: 1 }}>
                     {UI_STRINGS.NEW_PLAN_HELP}

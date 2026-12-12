@@ -4,7 +4,7 @@
  *  The contents of the "Create New Plan" window, with its title and buttons, so the same
  *  panel can be the whole of that window (NewPlanDialog) or one step of the Create Cohort
  *  window. It shows the cohort and asks for a name, a minimum overlap, a range of group
- *  sizes and a number of groups, and shows what the plan would look like as the settings
+ *  sizes and a range of the number of groups, and shows what the plan would look like as the settings
  *  change: the numbers of groups, students and waitlisted students, and the three charts of
  *  group size, countries per group and time overlap per group. The preview is the real grouping
  *  run in memory on the cohort's students, so the plan that "Create plan" makes comes out the
@@ -33,6 +33,7 @@ import { UI_STRINGS } from "../constants";
 import { CECohortService } from "../services/cohort/ceCohortService";
 import { nextDefaultPlanName } from "../services/plan/planNaming";
 import { GenerationSliders } from "./PlanGenerationControls";
+import { useProgressToast } from "./ProgressToast";
 import { useGenerationControls } from "./useGenerationControls";
 import { PlanSummary } from "./PlanSummary";
 
@@ -44,6 +45,7 @@ export const NewPlanPanel = (props: { cohort: Cohort, onClose: () => void, onBus
     const { cohort, onClose, onBusyChange } = props;
     const navigate = useNavigate();
     const notifications = useNotifications();
+    const progressToast = useProgressToast();
 
     // the name the user typed, or null until they type one, when the plan is named "Plan N" after the cohort's other plans
     const [typedName, setTypedName] = useState<string | null>(null);
@@ -64,7 +66,7 @@ export const NewPlanPanel = (props: { cohort: Cohort, onClose: () => void, onBus
 
     // the settings, and the grouping they would give
     const controls = useGenerationControls(placements);
-    const { minOverlapHours, minGroupSize, maxGroupSize, groupCount, stats } = controls;
+    const { minOverlapHours, minGroupSize, maxGroupSize, groupCountRange, stats } = controls;
     const busy = creating;
     useEffect(() => onBusyChange?.(busy), [busy, onBusyChange]);
 
@@ -77,13 +79,14 @@ export const NewPlanPanel = (props: { cohort: Cohort, onClose: () => void, onBus
         }
         setCreating(true);
         try {
-            const plan = await CECohortService.getInstance().createPlan(cohort, {
-                name: trimmedName,
-                minOverlapHours,
-                minGroupSize,
-                maxGroupSize,
-                groupCount
-            });
+            const plan = await progressToast.track(`${UI_STRINGS.PROGRESS_CREATING_PLAN} ${trimmedName}`, report =>
+                CECohortService.getInstance().createPlan(cohort, {
+                    name: trimmedName,
+                    minOverlapHours,
+                    minGroupSize,
+                    maxGroupSize,
+                    groupCountRange
+                }, report));
             notifications.success(`Plan ${plan.name} created.`);
             onClose();
             navigate(`/plan/${plan.id}`);

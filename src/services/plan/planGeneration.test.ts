@@ -274,7 +274,7 @@ describe("generatePlan", () => {
         });
 
         it("makes the number of groups asked for, spreading the students out when that is more than it takes", () => {
-            const { groups, placements } = generatePlan(twelve(), { maxGroupSize: 10, groupCount: 4 });
+            const { groups, placements } = generatePlan(twelve(), { maxGroupSize: 10, groupCountRange: { min: 4, max: 4 } });
             expect(groups).toHaveLength(4);
             expect(sizes(groups)).toEqual([3, 3, 3, 3]);
             expect(waitlisted(placements)).toHaveLength(0);
@@ -282,34 +282,65 @@ describe("generatePlan", () => {
         });
 
         it("waitlists the students who do not fit when there are fewer groups than it takes", () => {
-            const { groups, placements } = generatePlan(twelve(), { maxGroupSize: 5, groupCount: 2 });
+            const { groups, placements } = generatePlan(twelve(), { maxGroupSize: 5, groupCountRange: { min: 2, max: 2 } });
             expect(sizes(groups)).toEqual([5, 5]);
             expect(waitlisted(placements)).toHaveLength(2);
         });
 
         it("can make a group for each student", () => {
-            const { groups } = generatePlan(twelve(), { maxGroupSize: 10, groupCount: 12 });
+            const { groups } = generatePlan(twelve(), { maxGroupSize: 10, groupCountRange: { min: 12, max: 12 } });
             expect(sizes(groups)).toEqual(Array(12).fill(1));
         });
 
         it("drops a group that ends up with no one, as there is no group of no students", () => {
-            const { groups, placements } = generatePlan(twelve().slice(0, 3), { maxGroupSize: 10, groupCount: 5 });
+            const { groups, placements } = generatePlan(twelve().slice(0, 3), { maxGroupSize: 10, groupCountRange: { min: 5, max: 5 } });
             expect(sizes(groups)).toEqual([1, 1, 1]);
             expect(waitlisted(placements)).toHaveLength(0);
         });
 
         it("still breaks up groups that are below the minimum size", () => {
-            const { groups, placements } = generatePlan(twelve(), { maxGroupSize: 10, groupCount: 6, minGroupSize: 3 });
+            const { groups, placements } = generatePlan(twelve(), { maxGroupSize: 10, groupCountRange: { min: 6, max: 6 }, minGroupSize: 3 });
             expect(groups.every(group => group.placements!.length >= 3)).toBe(true);
             expect(groups.flatMap(ids).length + waitlisted(placements).length).toBe(12);
         });
 
         it("makes no groups for no students, whatever the number asked for", () => {
-            expect(generatePlan([], { groupCount: 3 }).groups).toHaveLength(0);
+            expect(generatePlan([], { groupCountRange: { min: 3, max: 3 } }).groups).toHaveLength(0);
+        });
+
+        it("with a range, uses the fewest groups that leave the fewest students on the waitlist", () => {
+            // at up to 5 a group, 2 groups waitlist 2 of the 12, and 3 or more waitlist nobody
+            expect(waitlisted(generatePlan(twelve(), { maxGroupSize: 5, groupCountRange: { min: 2, max: 2 } }).placements)).toHaveLength(2);
+            const { groups, placements } = generatePlan(twelve(), { maxGroupSize: 5, groupCountRange: { min: 2, max: 6 } });
+            expect(groups).toHaveLength(3);
+            expect(waitlisted(placements)).toHaveLength(0);
+        });
+
+        it("with a range, uses the fewest groups of those that tie, and never goes outside the range", () => {
+            expect(generatePlan(twelve(), { maxGroupSize: 10, groupCountRange: { min: 3, max: 6 } }).groups).toHaveLength(3);
+            // 1 group takes 10 of the 12, and 2 take everyone
+            expect(generatePlan(twelve(), { maxGroupSize: 10, groupCountRange: { min: 1, max: 2 } }).groups).toHaveLength(2);
+            expect(generatePlan(twelve(), { maxGroupSize: 10, groupCountRange: { min: 1, max: 1 } }).groups).toHaveLength(1);
+        });
+
+        it("with a range, still keeps to the other settings", () => {
+            const { groups } = generatePlan(twelve(), { maxGroupSize: 5, minGroupSize: 3, groupCountRange: { min: 2, max: 6 } });
+            expect(groups.every(group => group.placements!.length >= 3 && group.placements!.length <= 5)).toBe(true);
+        });
+
+        it("with a range given the wrong way round, uses the larger of the two as the most", () => {
+            expect(generatePlan(twelve(), { maxGroupSize: 10, groupCountRange: { min: 4, max: 2 } }).groups).toHaveLength(4);
+        });
+
+        it("leaves what was passed in as it was when trying several counts", () => {
+            const placements = twelve();
+            const before = JSON.stringify(placements);
+            generatePlan(placements, { maxGroupSize: 5, groupCountRange: { min: 2, max: 6 } });
+            expect(JSON.stringify(placements)).toBe(before);
         });
 
         it("rounds a number that is not whole down", () => {
-            expect(generatePlan(twelve(), { maxGroupSize: 10, groupCount: 3.9 }).groups).toHaveLength(3);
+            expect(generatePlan(twelve(), { maxGroupSize: 10, groupCountRange: { min: 3.9, max: 3.9 } }).groups).toHaveLength(3);
         });
     });
 
