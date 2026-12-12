@@ -3,14 +3,12 @@
  *
  *  The contents of the "Create New Plan" window, with its title and buttons, so the same
  *  panel can be the whole of that window (NewPlanDialog) or one step of the Create Cohort
- *  window. It shows the cohort and asks for a name, a minimum overlap and a range of group
- *  sizes, and shows what the plan would look like as the settings change: the numbers
- *  of groups, students and waitlisted students, and the three charts of group size,
- *  countries per group and time overlap per group. The preview is the real grouping run
- *  in memory on the cohort's students, so the plan that "Create plan" makes comes out the
- *  same. "Optimize" compares 50 shuffled orders of the students and keeps the grouping
- *  that waitlists the fewest; the order it picked is passed on to "Create plan" too.
- *  Nothing is saved until "Create plan" is pressed, and then the user is taken to the
+ *  window. It shows the cohort and asks for a name, a minimum overlap, a range of group
+ *  sizes and a number of groups, and shows what the plan would look like as the settings
+ *  change: the numbers of groups, students and waitlisted students, and the three charts of
+ *  group size, countries per group and time overlap per group. The preview is the real grouping
+ *  run in memory on the cohort's students, so the plan that "Create plan" makes comes out the
+ *  same. Nothing is saved until "Create plan" is pressed, and then the user is taken to the
  *  new plan.
  *
  *  @copyright 2026 Digital Aid Seattle
@@ -64,10 +62,10 @@ export const NewPlanPanel = (props: { cohort: Cohort, onClose: () => void, onBus
             }) as Placement),
         [cohort]);
 
-    // the settings, the grouping they would give, and Optimize
-    const controls = useGenerationControls(placements, {}, creating);
-    const { minOverlapHours, minGroupSize, maxGroupSize, shuffleSeed, stats } = controls;
-    const busy = creating || controls.optimizing;
+    // the settings, and the grouping they would give
+    const controls = useGenerationControls(placements);
+    const { minOverlapHours, minGroupSize, maxGroupSize, groupCount, stats } = controls;
+    const busy = creating;
     useEffect(() => onBusyChange?.(busy), [busy, onBusyChange]);
 
     const trimmedName = name.trim();
@@ -84,7 +82,7 @@ export const NewPlanPanel = (props: { cohort: Cohort, onClose: () => void, onBus
                 minOverlapHours,
                 minGroupSize,
                 maxGroupSize,
-                shuffleSeed
+                groupCount
             });
             notifications.success(`Plan ${plan.name} created.`);
             onClose();
@@ -129,7 +127,7 @@ export const NewPlanPanel = (props: { cohort: Cohort, onClose: () => void, onBus
                     </Box>
                     <PlanSummary stats={stats} />
 
-                    <GenerationSliders controls={controls} disabled={busy} inlineOptimize />
+                    <GenerationSliders controls={controls} disabled={busy} />
 
                 </Stack>
             </DialogContent>

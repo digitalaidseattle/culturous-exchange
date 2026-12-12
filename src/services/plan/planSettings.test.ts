@@ -15,7 +15,7 @@ import { OptimizationStyle, Plan } from "../../api/types";
 import { applyPlanSettings } from "./planSettings";
 
 const plan = { id: "p1", name: "Plan 1", group_size: 6, optimization_style: OptimizationStyle.LargestFirst } as Plan;
-const SETTINGS = { minOverlapHours: 2, minGroupSize: 3, maxGroupSize: 8, optimizationStyle: OptimizationStyle.Balanced, shuffleSeed: 42 };
+const SETTINGS = { minOverlapHours: 2, minGroupSize: 3, maxGroupSize: 8, optimizationStyle: OptimizationStyle.Balanced, groupCount: 4 };
 
 describe("applyPlanSettings", () => {
     beforeEach(() => {
@@ -29,11 +29,11 @@ describe("applyPlanSettings", () => {
         expect(update).toHaveBeenCalledWith("p1", { group_size: 8, optimization_style: "balanced" });
     });
 
-    it("regroups the saved plan with every setting, and the arrangement Optimize chose", async () => {
+    it("regroups the saved plan with every setting, the number of groups included", async () => {
         await applyPlanSettings(plan, SETTINGS);
         expect(run).toHaveBeenCalledWith(
             expect.objectContaining({ id: "p1", group_size: 8, optimization_style: "balanced" }),
-            { maxGroupSize: 8, minGroupSize: 3, minOverlapHours: 2, optimizationStyle: OptimizationStyle.Balanced, shuffleSeed: 42 });
+            { maxGroupSize: 8, minGroupSize: 3, minOverlapHours: 2, optimizationStyle: OptimizationStyle.Balanced, groupCount: 4 });
     });
 
     it("gives back the plan as it is after it was regrouped", async () => {

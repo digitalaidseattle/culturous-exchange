@@ -58,9 +58,9 @@ describe("CECohortService.createPlan", () => {
         expect(nameUsed()).toBe("Spring groups");
     });
 
-    it("passes the group size and the shuffle seed on", async () => {
-        await CECohortService.getInstance().createPlan(cohortWith(), { maxGroupSize: 7, shuffleSeed: 5, minGroupSize: 3, minOverlapHours: 1 });
+    it("passes the group size and the number of groups on", async () => {
+        await CECohortService.getInstance().createPlan(cohortWith(), { maxGroupSize: 7, groupCount: 5, minGroupSize: 3, minOverlapHours: 1 });
         expect(create.mock.calls[0][1].group_size).toBe(7);
-        expect(run.mock.calls[0][1]).toEqual({ minOverlapHours: 1, minGroupSize: 3, shuffleSeed: 5 });
+        expect(run.mock.calls[0][1]).toEqual({ minOverlapHours: 1, minGroupSize: 3, groupCount: 5 });
     });
 });

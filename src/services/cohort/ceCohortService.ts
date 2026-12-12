@@ -23,8 +23,8 @@ export type NewPlanOptions = {
     minGroupSize?: number;
     /** the most students in a group, saved on the plan as its group size; nothing means the usual 10 */
     maxGroupSize?: number;
-    /** places students in the shuffled order this seed gives (see Optimize in the New Plan window); nothing means the fixed order */
-    shuffleSeed?: number;
+    /** how many groups to make; nothing means enough for everyone at the largest size */
+    groupCount?: number;
 };
 
 class CECohortService {
@@ -64,7 +64,7 @@ class CECohortService {
         const seeded = await planGenerator.run(hydrated!, {
             minOverlapHours: options.minOverlapHours,
             minGroupSize: options.minGroupSize,
-            shuffleSeed: options.shuffleSeed
+            groupCount: options.groupCount
         });
         console.log('seeded', seeded)
         return planService.save(seeded);

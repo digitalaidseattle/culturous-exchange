@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import { Group, OptimizationStyle, Placement, Student, TimeWindow } from "../../api/types";
 import { CETimeWindowService, DEFAULT_TIMEZONE } from "../time/ceTimeWindowService";
-import { ARRANGEMENTS_TO_COMPARE, generatePlan, optimizeGrouping } from "./planGeneration";
+import { generatePlan } from "./planGeneration";
 
 const timeWindowService = CETimeWindowService.getInstance();
 const DAYS = ["Friday", "Saturday", "Sunday"];
@@ -265,6 +265,54 @@ describe("generatePlan", () => {
         });
     });
 
+    describe("number of groups", () => {
+        const twelve = () => Array.from({ length: 12 }, (_, i) => placementFor(`s${String(i).padStart(2, "0")}`, WHOLE_WEEKEND()));
+
+        it("makes enough groups for everyone at the largest size when none is asked for", () => {
+            expect(generatePlan(twelve(), { maxGroupSize: 5 }).groups).toHaveLength(3);
+            expect(generatePlan(twelve(), { maxGroupSize: 12 }).groups).toHaveLength(1);
+        });
+
+        it("makes the number of groups asked for, spreading the students out when that is more than it takes", () => {
+            const { groups, placements } = generatePlan(twelve(), { maxGroupSize: 10, groupCount: 4 });
+            expect(groups).toHaveLength(4);
+            expect(sizes(groups)).toEqual([3, 3, 3, 3]);
+            expect(waitlisted(placements)).toHaveLength(0);
+            expect(groups.map(group => group.name)).toEqual(["Group 1", "Group 2", "Group 3", "Group 4"]);
+        });
+
+        it("waitlists the students who do not fit when there are fewer groups than it takes", () => {
+            const { groups, placements } = generatePlan(twelve(), { maxGroupSize: 5, groupCount: 2 });
+            expect(sizes(groups)).toEqual([5, 5]);
+            expect(waitlisted(placements)).toHaveLength(2);
+        });
+
+        it("can make a group for each student", () => {
+            const { groups } = generatePlan(twelve(), { maxGroupSize: 10, groupCount: 12 });
+            expect(sizes(groups)).toEqual(Array(12).fill(1));
+        });
+
+        it("drops a group that ends up with no one, as there is no group of no students", () => {
+            const { groups, placements } = generatePlan(twelve().slice(0, 3), { maxGroupSize: 10, groupCount: 5 });
+            expect(sizes(groups)).toEqual([1, 1, 1]);
+            expect(waitlisted(placements)).toHaveLength(0);
+        });
+
+        it("still breaks up groups that are below the minimum size", () => {
+            const { groups, placements } = generatePlan(twelve(), { maxGroupSize: 10, groupCount: 6, minGroupSize: 3 });
+            expect(groups.every(group => group.placements!.length >= 3)).toBe(true);
+            expect(groups.flatMap(ids).length + waitlisted(placements).length).toBe(12);
+        });
+
+        it("makes no groups for no students, whatever the number asked for", () => {
+            expect(generatePlan([], { groupCount: 3 }).groups).toHaveLength(0);
+        });
+
+        it("rounds a number that is not whole down", () => {
+            expect(generatePlan(twelve(), { maxGroupSize: 10, groupCount: 3.9 }).groups).toHaveLength(3);
+        });
+    });
+
     describe("order", () => {
         it("gives the same groups however the students are listed", () => {
             const next = random(11);
@@ -357,9 +405,9 @@ describe("generatePlan", () => {
             expect(groups.map(ids).sort()).toEqual([["a1", "a3"], ["a2", "a4"]]);
         });
 
-        it("'random' gives the same groups for the same shuffle seed, and puts everyone somewhere or on the waitlist", () => {
-            const first = generatePlan(mixedStudents(), { maxGroupSize: 6, optimizationStyle: OptimizationStyle.Random, shuffleSeed: 7 });
-            const again = generatePlan(mixedStudents(), { maxGroupSize: 6, optimizationStyle: OptimizationStyle.Random, shuffleSeed: 7 });
+        it("'random' gives the same groups every time, and puts everyone somewhere or on the waitlist", () => {
+            const first = generatePlan(mixedStudents(), { maxGroupSize: 6, optimizationStyle: OptimizationStyle.Random });
+            const again = generatePlan(mixedStudents(), { maxGroupSize: 6, optimizationStyle: OptimizationStyle.Random });
             expect(first.groups.map(ids)).toEqual(again.groups.map(ids));
             expect(first.groups.flatMap(ids).length + waitlisted(first.placements).length).toBe(30);
         });
@@ -372,163 +420,3 @@ const mixedStudents = (seed = 5) => {
     return Array.from({ length: 30 }, (_, i) =>
         placementFor(`s${String(i).padStart(2, "0")}`, [0, 1, 2].filter(() => next() < 0.6).map(day => window(day as 0 | 1 | 2, "08", String(10 + Math.floor(next() * 8)).padStart(2, "0")))));
 };
-const summary = (list: Placement[], options: Parameters<typeof generatePlan>[1]) => {
-    const { groups, placements: out } = generatePlan(list, options);
-    return { groups: groups.map(group => ids(group)).sort((a, b) => a[0].localeCompare(b[0])), waitlist: waitlisted(out).map(p => String(p.student_id)).sort() };
-};
-const waitlistAt = (list: Placement[], options: Parameters<typeof generatePlan>[1]) => waitlisted(generatePlan(list, options).placements).length;
-
-describe("shuffle seed", () => {
-    it("gives the same groups for the same seed", () => {
-        const students = mixedStudents();
-        expect(summary(students, { maxGroupSize: 6, shuffleSeed: 42 })).toEqual(summary(students, { maxGroupSize: 6, shuffleSeed: 42 }));
-    });
-
-    it("gives the fixed order's groups when there is no seed, and other groups for some seeds", () => {
-        const students = mixedStudents();
-        const fixed = summary(students, { maxGroupSize: 6 });
-        expect(summary(students, { maxGroupSize: 6, shuffleSeed: undefined })).toEqual(fixed);
-        const others = Array.from({ length: 20 }, (_, i) => summary(students, { maxGroupSize: 6, shuffleSeed: i + 1 }));
-        expect(others.some(other => JSON.stringify(other) !== JSON.stringify(fixed))).toBe(true);
-    });
-
-    it("gives the same groups for a seed however the students are listed", () => {
-        const students = mixedStudents();
-        const reversed = [...students].reverse();
-        expect(summary(reversed, { maxGroupSize: 6, shuffleSeed: 7 })).toEqual(summary(students, { maxGroupSize: 6, shuffleSeed: 7 }));
-    });
-
-    it("still places every student exactly once", () => {
-        const students = mixedStudents();
-        for (const shuffleSeed of [1, 2, 3, 99]) {
-            const { groups, placements } = generatePlan(students, { maxGroupSize: 6, minGroupSize: 3, shuffleSeed });
-            const inGroups = groups.flatMap(group => ids(group));
-            const everyone = [...inGroups, ...waitlisted(placements).map(p => String(p.student_id))].sort();
-            expect(everyone).toEqual(students.map(p => String(p.student_id)).sort());
-            expect(groups.every(group => group.placements!.length >= 3 && group.placements!.length <= 6)).toBe(true);
-        }
-    });
-
-    it("still places anchor students first", () => {
-        const placements = [
-            ...["a1", "a2", "a3"].map(id => placementFor(id, [window(0, "08", "12")])),
-            ...["z1", "z2"].map(id => placementFor(id, [window(1, "08", "12")], { anchor: true }))
-        ];
-        for (const shuffleSeed of [1, 2, 3, 4, 5, 6]) {
-            const { groups, placements: out } = generatePlan(placements, { maxGroupSize: 5, shuffleSeed });
-            expect(ids(groups.find(group => ids(group).includes("z1"))!)).toEqual(["z1", "z2"]);
-            expect(out.filter(p => p.anchor).every(p => p.group_id)).toBe(true);
-        }
-    });
-
-    it("leaves the students and placements that were passed in as they were", () => {
-        const students = mixedStudents();
-        const before = JSON.stringify(students);
-        generatePlan(students, { maxGroupSize: 6, shuffleSeed: 3 });
-        expect(JSON.stringify(students)).toBe(before);
-    });
-});
-
-describe("optimizeGrouping", () => {
-    const options = { maxGroupSize: 6 };
-
-    it("compares 50 arrangements by default", async () => {
-        const progress: number[] = [];
-        await optimizeGrouping(mixedStudents(), options, { onProgress: p => progress.push(p.compared) });
-        expect(ARRANGEMENTS_TO_COMPARE).toBe(50);
-        expect(progress).toHaveLength(50);
-    });
-
-    it("reports progress after each arrangement, counting up to the total", async () => {
-        const reports: { compared: number, total: number }[] = [];
-        await optimizeGrouping(mixedStudents(), options, { attempts: 10, onProgress: p => reports.push({ ...p }) });
-        expect(reports.map(r => r.compared)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-        expect(reports.every(r => r.total === 10)).toBe(true);
-    });
-
-    it("waits after each arrangement, so the screen can show the progress", async () => {
-        let pauses = 0;
-        const seenWhenPaused: number[] = [];
-        const progress: number[] = [];
-        await optimizeGrouping(mixedStudents(), options, {
-            attempts: 5,
-            onProgress: p => progress.push(p.compared),
-            pause: async () => { pauses++; seenWhenPaused.push(progress.length); }
-        });
-        expect(pauses).toBe(5);
-        expect(seenWhenPaused).toEqual([1, 2, 3, 4, 5]);
-    });
-
-    it("finds the arrangement that waitlists the fewest of the ones it compared", async () => {
-        const students = mixedStudents();
-        const firstSeed = 100;
-        const result = await optimizeGrouping(students, options, { firstSeed });
-        const fixed = waitlistAt(students, options);
-        const everySeed = Array.from({ length: 50 }, (_, i) => waitlistAt(students, { ...options, shuffleSeed: firstSeed + i }));
-        expect(result.waitlistedBefore).toBe(fixed);
-        expect(result.waitlistedAfter).toBe(Math.min(fixed, ...everySeed));
-        // and the seed it returns really gives that waitlist
-        expect(waitlistAt(students, { ...options, shuffleSeed: result.shuffleSeed })).toBe(result.waitlistedAfter);
-    });
-
-    it("finds a better arrangement than the fixed order on this cohort", async () => {
-        const result = await optimizeGrouping(mixedStudents(), options, { firstSeed: 1 });
-        expect(result.improved).toBe(true);
-        expect(result.waitlistedAfter).toBeLessThan(result.waitlistedBefore);
-        expect(result.shuffleSeed).toBeDefined();
-    });
-
-    it("is never worse than what it was given, and keeps the given seed when nothing is better", async () => {
-        const students = mixedStudents();
-        for (const given of [undefined, 3, 17]) {
-            const result = await optimizeGrouping(students, { ...options, shuffleSeed: given }, { attempts: 5, firstSeed: 1000 });
-            expect(result.waitlistedAfter).toBeLessThanOrEqual(result.waitlistedBefore);
-        }
-        const none = await optimizeGrouping(students, { ...options, shuffleSeed: 9 }, { attempts: 0 });
-        expect(none.shuffleSeed).toBe(9);
-        expect(none.improved).toBe(false);
-        expect(none.waitlistedAfter).toBe(none.waitlistedBefore);
-    });
-
-    it("gives the same answer for the same first seed", async () => {
-        const students = mixedStudents();
-        expect(await optimizeGrouping(students, options, { firstSeed: 55 })).toEqual(await optimizeGrouping(students, options, { firstSeed: 55 }));
-    });
-
-    it("searches different arrangements from a different first seed", async () => {
-        const students = mixedStudents();
-        const seeds = new Set<number | undefined>();
-        for (const firstSeed of [1, 500, 90000]) {
-            seeds.add((await optimizeGrouping(students, options, { firstSeed })).shuffleSeed);
-        }
-        expect(seeds.size).toBeGreaterThan(1);
-    });
-
-    it("keeps to the settings it was given", async () => {
-        const students = mixedStudents();
-        const settings = { maxGroupSize: 6, minGroupSize: 4, minOverlapHours: 1 };
-        const result = await optimizeGrouping(students, settings, { firstSeed: 1 });
-        const { groups } = generatePlan(students, { ...settings, shuffleSeed: result.shuffleSeed });
-        expect(groups.every(group => group.placements!.length >= 4 && group.placements!.length <= 6)).toBe(true);
-        expect(groups.every(group => sharedHours(group) >= 1)).toBe(true);
-    });
-
-    it("prefers more shared time when two arrangements waitlist the same number of students", async () => {
-        // nobody is ever waitlisted, so only the shared time can tell the arrangements apart
-        const next = random(3);
-        const students = Array.from({ length: 12 }, (_, i) =>
-            placementFor(`s${String(i).padStart(2, "0")}`, [window(0, "08", String(12 + Math.floor(next() * 6)).padStart(2, "0"))]));
-        const result = await optimizeGrouping(students, { maxGroupSize: 4 }, { firstSeed: 1 });
-        const total = (seed?: number) => generatePlan(students, { maxGroupSize: 4, shuffleSeed: seed }).groups.reduce((sum, group) => sum + sharedHours(group), 0);
-        expect(result.waitlistedBefore).toBe(0);
-        expect(total(result.shuffleSeed)).toBeGreaterThanOrEqual(total(undefined));
-        const every = Array.from({ length: 50 }, (_, i) => total(1 + i));
-        expect(total(result.shuffleSeed)).toBeCloseTo(Math.max(total(undefined), ...every), 6);
-    });
-
-    it("does nothing for an empty cohort", async () => {
-        const result = await optimizeGrouping([], options, { attempts: 3 });
-        expect(result).toEqual({ shuffleSeed: undefined, waitlistedBefore: 0, waitlistedAfter: 0, improved: false });
-    });
-});
-
