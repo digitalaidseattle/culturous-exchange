@@ -134,6 +134,16 @@ describe("PlanSummary", () => {
         expect((SIDE_BY_SIDE_WIDTH - TOTALS_COLUMN_WIDTH - 16 - 16) / 2).toBeGreaterThan(320);
     });
 
+    it("makes the totals as tall as the charts when they are beside them, and spreads the totals down the panel", () => {
+        render(<PlanSummary stats={stats} />);
+        const css = allCss();
+        // beside the charts, the panel stretches to the row's height instead of starting at the top at its own height
+        expect(css).toMatch(new RegExp("@container \\(min-width: " + TOTALS_BESIDE_WIDTH + "px\\)\\{[^}]*align-self:stretch"));
+        expect(css).not.toMatch(/align-self:start/);
+        // and its totals are spread evenly down it
+        expect(css).toMatch(/justify-content:space-around/);
+    });
+
     it("says there are no groups yet, and draws no chart, for a plan with none", () => {
         render(<PlanSummary stats={{ ...stats, groupCount: 0, perGroup: [] }} />);
         expect(screen.getByText("No groups yet")).toBeTruthy();

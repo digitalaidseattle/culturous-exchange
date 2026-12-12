@@ -32,8 +32,8 @@ export const PlanSummary: React.FC<{ stats: PlanStats }> = ({ stats }) => (
                 groupCount={stats.groupCount}
                 studentCount={stats.studentCount}
                 waitlistedCount={stats.waitlistedCount}
-                // alone in its row, except as the column beside the charts
-                sx={{ [`@container (min-width: ${TOTALS_BESIDE_WIDTH}px)`]: { alignSelf: 'start' } }} />
+                // as the column beside the charts, the panel is as tall as they are, and spreads its totals down it
+                sx={{ [`@container (min-width: ${TOTALS_BESIDE_WIDTH}px)`]: { alignSelf: 'stretch' } }} />
             <PlanCharts stats={stats} />
         </Box>
     </Box>
