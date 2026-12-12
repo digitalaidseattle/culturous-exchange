@@ -1,3 +1,4 @@
+import { studentDisplayName } from '../../services/studentName';
 /**
  * StudentTable.tsx
  *
@@ -169,11 +170,11 @@ export const StudentTable: React.FC = () => {
       renderCell: (param: GridRenderCellParams) => {
         return (
           <Typography sx={{ height: '100%', display: 'flex', alignItems: 'center' }}>
-            {param.row.student.name}
+            {studentDisplayName(param.row.student)}
           </Typography>
         );
       },
-      valueGetter: (_value, row) => row.student.name,
+      valueGetter: (_value, row) => studentDisplayName(row.student),
     },
     {
       field: "student.email",

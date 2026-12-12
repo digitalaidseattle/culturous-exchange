@@ -1,3 +1,4 @@
+import { studentDisplayName } from '../services/studentName';
 import {
   Box,
   Button,
@@ -52,7 +53,7 @@ const AddForm: React.FC<{
         onChange={handleChange}
         input={<OutlinedInput label="Tag" />}
         renderValue={(selected) =>
-          selected.map((s_id) => findFacilitator(s_id)!.name).join(", ")
+          selected.map((s_id) => studentDisplayName(findFacilitator(s_id)!)).join(", ")
         }
       >
         {profiles.map((prof) => (
@@ -60,7 +61,7 @@ const AddForm: React.FC<{
             <Checkbox
               checked={selectedProfiles.find((s_id) => s_id === prof.id) !== undefined}
             />
-            <ListItemText primary={prof.name} />
+            <ListItemText primary={studentDisplayName(prof)} />
           </MenuItem>
         ))}
       </Select>
