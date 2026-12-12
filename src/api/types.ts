@@ -21,6 +21,9 @@ type TimeWindow = Entity & {
 
 type CEProfile = Entity & {
     name: string;
+    /** the name in two parts; `name` is the two joined by a space */
+    first_name?: string | null;
+    last_name?: string | null;
     email: string;
     city: string;
     state?: string;

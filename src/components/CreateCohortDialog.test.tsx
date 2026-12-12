@@ -283,11 +283,11 @@ describe("CreateCohortDialog", () => {
             expect(screen.getAllByRole("button", { name: "Cancel" })).toHaveLength(1);
         });
 
-        it("makes the plan for the new cohort and opens it", async () => {
+        it("makes the plan for the new cohort, and takes the user to the cohort's plans", async () => {
             const { onClose } = await goToPlanStep();
             fireEvent.click(screen.getByRole("button", { name: "Create plan" }));
 
-            await waitFor(() => expect(navigate).toHaveBeenCalledWith("/plan/new-plan"));
+            await waitFor(() => expect(navigate).toHaveBeenCalledWith("/cohort/new-cohort?tab=0"));
             expect(createPlan).toHaveBeenCalledTimes(1);
             expect(createPlan.mock.calls[0][0]).toBe(NEW_COHORT);
             expect(createPlan.mock.calls[0][1]).toMatchObject({ name: "Plan 1" });

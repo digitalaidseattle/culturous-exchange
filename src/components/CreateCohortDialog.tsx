@@ -69,10 +69,9 @@ export const CreateCohortDialog = (props: {
     const [file, setFile] = useState<File | null>(null);
     const [creating, setCreating] = useState<boolean>(false);
     const [cohort, setCohort] = useState<Cohort | null>(null);
-    const [planBusy, setPlanBusy] = useState<boolean>(false);
     const [failedProfiles, setFailedProfiles] = useState<FailedProfile[]>([]);
     const [failedOpen, setFailedOpen] = useState<boolean>(false);
-    const busy = creating || planBusy;
+    const busy = creating;
 
     const trimmedName = name.trim();
     const canContinue = trimmedName.length > 0 && !busy;
@@ -132,7 +131,6 @@ export const CreateCohortDialog = (props: {
         setNameError('');
         setFile(null);
         setCohort(null);
-        setPlanBusy(false);
     };
 
     return (
@@ -186,7 +184,7 @@ export const CreateCohortDialog = (props: {
                     </Slide>
                     <Slide in={step === PLAN_STEP} direction="left" mountOnEnter unmountOnExit>
                         <Box sx={stepSx}>
-                            {cohort && <NewPlanPanel cohort={cohort} onClose={onClose} onBusyChange={setPlanBusy} />}
+                            {cohort && <NewPlanPanel cohort={cohort} onClose={onClose} />}
                         </Box>
                     </Slide>
                 </Box>

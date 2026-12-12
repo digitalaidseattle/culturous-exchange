@@ -34,6 +34,7 @@ import { ShowLocalTimeContext } from "../../components/ShowLocalTimeContext";
 import { TimeToggle } from "../../components/TimeToggle";
 import { DEFAULT_TABLE_PAGE_SIZE, SERVICE_ERRORS, UI_STRINGS } from '../../constants';
 import { CEEnrollmentService } from "../../services/ceEnrollmentService";
+import { CEStudentService } from "../../services/student/CEStudentService";
 import { addStudentsToCohort } from "../../services/cohort/addStudentsToCohort";
 import { removeStudentsFromCohort } from "../../services/cohort/removeStudentsFromCohort";
 import { CohortUploadResult, uploadStudentsToCohort } from "../../services/cohort/uploadStudentsToCohort";
@@ -71,12 +72,14 @@ export const StudentTable: React.FC = () => {
     })
   }, [cohort])
 
+  // The window opens at once, on the form for a new student. The students who are not in a cohort, for the
+  // other way of adding one, are read while it is open; if they cannot be read, that way just has no one to choose.
   const addStudent = () => {
+    setUnenrolled([]);
+    setShowAddStudent(true);
     studentDao.findUnenrolled()
-      .then(students => {
-        setUnenrolled(students);
-        setShowAddStudent(true);
-      })
+      .then(students => setUnenrolled(students))
+      .catch(err => console.error('Could not read the students who are not in a cohort.', err));
   }
 
   const handleCloseStudentModal = () => {
@@ -94,6 +97,20 @@ export const StudentTable: React.FC = () => {
         notifications.error(err.message || UI_STRINGS.ERROR_ADDING_STUDENTS);
         console.error('Adding students failed:', err);
       })
+  }
+
+  // Saves a student typed in by hand, and adds them to this cohort. The window stays open if it fails, so it can be tried again.
+  const handleCreateStudent = async (student: Student) => {
+    try {
+      const saved = await CEStudentService.getInstance().save(student);
+      await addStudentsToCohort(cohort, [saved]);
+      notifications.success(`${UI_STRINGS.SUCCESS} ${UI_STRINGS.STUDENT_ADDED}: ${saved.name}`);
+      setRefresh(refresh + 1);
+      setShowAddStudent(false);
+    } catch (err) {
+      console.error('Adding student failed:', err);
+      notifications.error(`${UI_STRINGS.ERROR} ${UI_STRINGS.STUDENT_ADD_FAILED}: ${err instanceof Error ? err.message : err}`);
+    }
   }
 
   // Upload a student spreadsheet and enroll the created students into this cohort.
@@ -338,7 +355,8 @@ export const StudentTable: React.FC = () => {
           profiles={unEnrolled}
           isOpen={showAddStudent}
           onClose={handleCloseStudentModal}
-          onSubmit={handleAddStudent} />
+          onSubmit={handleAddStudent}
+          onCreate={handleCreateStudent} />
         <FailedUploadModal
           isModalOpen={isFailedModalOpen}
           onClose={() => setIsFailedModalOpen(false)}
