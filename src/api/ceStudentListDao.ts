@@ -5,6 +5,7 @@
  *
  */
 import { SupabaseConfiguration, SupabaseDAO } from '@digitalaidseattle/supabase';
+import { DataAccessOptions, QueryModel } from '@digitalaidseattle/core';
 import { CETimeWindowDao } from './ceTimeWindowDao';
 import { Cohort, Student } from "./types";
 
@@ -30,6 +31,13 @@ class CEStudentListDao extends SupabaseDAO<Student> {
       CEStudentListDao.instance = new CEStudentListDao(SupabaseConfiguration.getInstance().getSupabaseClient(), 'student', { select: DEFAULT_SELECT });
     }
     return CEStudentListDao.instance;
+  }
+
+  find(queryModel: QueryModel, opts?: DataAccessOptions<Student>) {
+    return super.find({
+      ...queryModel,
+      sortField: queryModel.sortField === 'name' ? 'display_name' : queryModel.sortField
+    }, opts);
   }
 
   mapJson(json: any): Student {

@@ -59,7 +59,7 @@ const StudentsDetailsTable: React.FC = () => {
       const queryModel = {
         page: paginationModel.page,
         pageSize: paginationModel.pageSize,
-        sortField: !sortModel.length || sortModel[0].field === 'name' ? 'display_name' : sortModel[0].field,
+        sortField: sortModel.length === 0 ? 'name' : sortModel[0].field,
         sortDirection: sortModel.length === 0 ? 'asc' : sortModel[0].sort,
         filterModel: filterModel
       } as QueryModel;
