@@ -478,6 +478,12 @@ describe("NewPlanDialog", () => {
             await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
         });
 
+        it("is a large window, wide enough for the charts to sit side by side as they do on a plan card", () => {
+            renderDialog();
+            expect(document.querySelector(".MuiDialog-paperWidthLg")).toBeTruthy();
+            expect(document.querySelector(".MuiDialog-paperWidthMd")).toBeNull();
+        });
+
         it("closes without creating anything on Cancel", () => {
             const { onClose } = renderDialog();
             setSlider("Minimum group size", 5);
