@@ -14,8 +14,11 @@ import { UI_STRINGS } from "../constants";
 import { PlanStats } from "../services/plan/planStats";
 import { GroupBarChart } from "./GroupBarChart";
 
-/** How wide the PlanSummary must be, in pixels, for the two charts to sit side by side. */
-export const SIDE_BY_SIDE_WIDTH = 960;
+/**
+ * How wide the PlanSummary must be, in pixels, for the two charts to sit side by side: the totals' column and its gap
+ * (226), and a little over 330 for each chart. A large window (see PlanSettingsDialog) on a screen 1010 wide has room for it.
+ */
+export const SIDE_BY_SIDE_WIDTH = 900;
 
 export const PlanCharts: React.FC<{ stats: PlanStats }> = ({ stats }) => {
     if (stats.perGroup.length === 0) {

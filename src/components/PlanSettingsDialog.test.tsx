@@ -208,7 +208,7 @@ describe("PlanSettingsDialog", () => {
 
     it("is wide enough for the preview to be laid out like a plan card", () => {
         renderDialog();
-        // the charts sit side by side from 960 pixels of room, which a medium window (900) never has
+        // the charts sit side by side from 900 pixels of room, which a medium window (900 less padding) never has
         expect(screen.getByRole("dialog").closest(".MuiDialog-paper") ?? screen.getByRole("dialog")).toBeTruthy();
         expect(document.querySelector(".MuiDialog-paperWidthLg")).toBeTruthy();
         expect(document.querySelector(".MuiDialog-paperWidthMd")).toBeNull();
