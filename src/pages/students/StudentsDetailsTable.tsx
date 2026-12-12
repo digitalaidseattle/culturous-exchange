@@ -6,7 +6,8 @@
  */
 import { useContext, useEffect, useState } from 'react';
 
-import { Button } from '@mui/material';
+import { Button, Link, Typography } from '@mui/material';
+import { Link as RouterLink } from 'react-router-dom';
 import {
   DataGrid,
   getGridNumericOperators,
@@ -20,17 +21,18 @@ import {
 import { DeleteOutlined, StarFilled } from '@ant-design/icons';
 import { LoadingContext, RefreshContext, useNotifications } from '@digitalaidseattle/core';
 import { ConfirmationDialog } from '@digitalaidseattle/mui';
-import { PageInfo, QueryModel } from '@digitalaidseattle/supabase';
+import { PageInfo, QueryModel } from '@digitalaidseattle/core';
 import { CEStudentDao } from '../../api/ceStudentDao';
 import { Student } from '../../api/types';
 import DisplayTimeWindow from '../../components/DisplayTimeWindow';
 import { TimeSlots } from '../../components/TimeSlots';
 import { DEFAULT_TABLE_PAGE_SIZE, SERVICE_ERRORS, UI_STRINGS } from '../../constants';
-import StudentModal from './StudentModal';
+import StudentModal from '../../components/StudentModal';
 import { CEStudentService } from '../../services/student/CEStudentService';
-
+import { CEStudentListDao } from '../../api/ceStudentListDao';
 
 const StudentsDetailsTable: React.FC = () => {
+  const listDao = CEStudentListDao.getInstance();
   const studentDao = CEStudentDao.getInstance();
   const studentService = CEStudentService.getInstance();
 
@@ -59,11 +61,9 @@ const StudentsDetailsTable: React.FC = () => {
         pageSize: paginationModel.pageSize,
         sortField: sortModel.length === 0 ? 'name' : sortModel[0].field,
         sortDirection: sortModel.length === 0 ? 'asc' : sortModel[0].sort,
-        filterField: filterModel.items.length > 0 ? filterModel.items[0].field : undefined,
-        filterOperator: filterModel.items.length > 0 ? filterModel.items[0].operator : undefined,
-        filterValue: filterModel.items.length > 0 ? filterModel.items[0].value : undefined,
+        filterModel: filterModel
       } as QueryModel;
-      studentDao
+      listDao
         .find(queryModel)
         .then((pi) => setPageInfo(pi))
         .catch((err) => console.error(err))
@@ -155,18 +155,48 @@ const StudentsDetailsTable: React.FC = () => {
       }
     },
     {
+      field: 'cohort',
+      headerName: UI_STRINGS.COHORT,
+      width: 150,
+      // Cohort names come from the nested enrollment(*, cohort(*)) select; a student may be in several cohorts.
+      renderCell: (params: GridRenderCellParams) => {
+        return (params.row.cohorts ?? []).length === 0
+          ? <Typography color="textSecondary">{UI_STRINGS.NO_COHORT}</Typography>
+          : <Typography>
+            {(params.row.cohorts ?? [])
+              .filter((cohort: any) => !!cohort.name)
+              .map((cohort: any, idx: number) => (
+                <span key={cohort.id}>
+                  {idx > 0 && ', '}
+                  <Link
+                    component={RouterLink}
+                    to={`/cohort/${cohort.id}`}
+                    underline="hover"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {cohort.name}
+                  </Link>
+                </span>
+              ))}
+          </Typography>
+      },
+      // Not a column on the student table, so server-side sort/filter can't use it.
+      filterable: false,
+      sortable: false,
+    },
+    {
       field: 'name',
       headerName: UI_STRINGS.NAME,
       width: 150,
       filterOperators: getGridStringOperators()
-        .filter((operator) => studentDao.supportedStringFilters().includes(operator.value))
+        .filter((operator) => listDao.supportedStringFilters().includes(operator.value))
     },
     {
       field: 'email',
       headerName: UI_STRINGS.EMAIL,
       width: 200,
       filterOperators: getGridStringOperators()
-        .filter((operator) => studentDao.supportedStringFilters().includes(operator.value))
+        .filter((operator) => listDao.supportedStringFilters().includes(operator.value))
 
     },
     {
@@ -174,21 +204,21 @@ const StudentsDetailsTable: React.FC = () => {
       headerName: UI_STRINGS.CITY,
       width: 120,
       filterOperators: getGridStringOperators()
-        .filter((operator) => studentDao.supportedStringFilters().includes(operator.value))
+        .filter((operator) => listDao.supportedStringFilters().includes(operator.value))
     },
     {
       field: 'state',
       headerName: UI_STRINGS.STATE,
       width: 100,
       filterOperators: getGridStringOperators()
-        .filter((operator) => studentDao.supportedStringFilters().includes(operator.value))
+        .filter((operator) => listDao.supportedStringFilters().includes(operator.value))
     },
     {
       field: 'country',
       headerName: UI_STRINGS.COUNTRY,
       width: 100,
       filterOperators: getGridStringOperators()
-        .filter((operator) => studentDao.supportedStringFilters().includes(operator.value))
+        .filter((operator) => listDao.supportedStringFilters().includes(operator.value))
     },
     {
       field: "anchor",
@@ -213,28 +243,28 @@ const StudentsDetailsTable: React.FC = () => {
       width: 75,
       type: 'number',
       filterOperators: getGridNumericOperators()
-        .filter((operator) => studentDao.supportedNumberFilters().includes(operator.value))
+        .filter((operator) => listDao.supportedNumberFilters().includes(operator.value))
     },
     {
       field: 'gender',
       headerName: UI_STRINGS.GENDER,
       width: 100,
       filterOperators: getGridStringOperators()
-        .filter((operator) => studentDao.supportedStringFilters().includes(operator.value))
+        .filter((operator) => listDao.supportedStringFilters().includes(operator.value))
     },
     {
       field: 'time_zone',
       headerName: UI_STRINGS.TIME_ZONE,
       width: 150,
       filterOperators: getGridStringOperators()
-        .filter((operator) => studentDao.supportedStringFilters().includes(operator.value))
+        .filter((operator) => listDao.supportedStringFilters().includes(operator.value))
     },
     {
       field: 'preferences',
       headerName: UI_STRINGS.TIME_SLOTS_LABEL,
       width: 200,
       renderCell: (params) => {
-        return <TimeSlots timeWindows={params.row.timeWindows} />
+        return <TimeSlots timeWindows={params.row.timeWindows ?? []} />
       },
       filterable: false,
       sortable: false,
@@ -249,6 +279,7 @@ const StudentsDetailsTable: React.FC = () => {
       },
       filterable: false,
       sortable: false,
+
     }
   ];
 
@@ -258,6 +289,20 @@ const StudentsDetailsTable: React.FC = () => {
       <DataGrid
         rows={pageInfo.rows}
         columns={columns}
+        initialState={{
+          columns: {
+            columnVisibilityModel: {
+              preferences: false,
+              timeWindows: false,
+            },
+          },
+        }}
+        sx={{
+          '& .MuiDataGrid-cell': {
+            display: 'flex',
+            alignItems: 'center',
+          },
+        }}
         rowCount={pageInfo.totalRowCount}
         pageSizeOptions={[5, 10, 25, 100]}
 

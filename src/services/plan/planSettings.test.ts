@@ -11,11 +11,11 @@ const run = vi.hoisted(() => vi.fn());
 vi.mock("../../api/cePlanDao", () => ({ CEPlanDao: { getInstance: () => ({ update }) } }));
 vi.mock("./planGenerator", () => ({ PlanGenerator: { getInstance: () => ({ run }) } }));
 
-import { Plan } from "../../api/types";
+import { OptimizationStyle, Plan } from "../../api/types";
 import { applyPlanSettings } from "./planSettings";
 
-const plan = { id: "p1", name: "Plan 1", group_size: 6, optimization_style: "largest_first" } as Plan;
-const SETTINGS = { minOverlapHours: 2, minGroupSize: 3, maxGroupSize: 8, optimizationStyle: "balanced", shuffleSeed: 42 };
+const plan = { id: "p1", name: "Plan 1", group_size: 6, optimization_style: OptimizationStyle.LargestFirst } as Plan;
+const SETTINGS = { minOverlapHours: 2, minGroupSize: 3, maxGroupSize: 8, optimizationStyle: OptimizationStyle.Balanced, shuffleSeed: 42 };
 
 describe("applyPlanSettings", () => {
     beforeEach(() => {
@@ -33,7 +33,7 @@ describe("applyPlanSettings", () => {
         await applyPlanSettings(plan, SETTINGS);
         expect(run).toHaveBeenCalledWith(
             expect.objectContaining({ id: "p1", group_size: 8, optimization_style: "balanced" }),
-            { maxGroupSize: 8, minGroupSize: 3, minOverlapHours: 2, optimizationStyle: "balanced", shuffleSeed: 42 });
+            { maxGroupSize: 8, minGroupSize: 3, minOverlapHours: 2, optimizationStyle: OptimizationStyle.Balanced, shuffleSeed: 42 });
     });
 
     it("gives back the plan as it is after it was regrouped", async () => {

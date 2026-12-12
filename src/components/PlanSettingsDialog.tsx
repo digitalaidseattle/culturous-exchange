@@ -12,7 +12,7 @@
  */
 import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, Typography } from "@mui/material";
 import React, { useMemo, useState } from "react";
-import { Plan } from "../api/types";
+import { OptimizationStyle, Plan } from "../api/types";
 import { planStats } from "../services/plan/planStats";
 import { MAX_GROUP_SIZE, OPTIMIZATION_STYLES, UI_STRINGS } from '../constants';
 import { GenerationSliders, OptimizeButton } from "./PlanGenerationControls";
@@ -82,7 +82,7 @@ const PlanSettingsContent: React.FC<Omit<Props, 'isOpen'>> = ({ plan, onClose, o
             label={UI_STRINGS.GENERATION_METHOD}
             value={controls.optimizationStyle}
             disabled={busy}
-            onChange={(event) => controls.setOptimizationStyle(event.target.value)}
+            onChange={(event) => controls.setOptimizationStyle(event.target.value as OptimizationStyle)}
             sx={{ maxWidth: 280 }}>
             {OPTIMIZATION_STYLES.map(style => <MenuItem key={style.value} value={style.value}>{style.label}</MenuItem>)}
           </TextField>

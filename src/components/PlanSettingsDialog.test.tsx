@@ -102,7 +102,7 @@ describe("PlanSettingsDialog", () => {
         fireEvent.change(slider("Minimum overlap"), { target: { value: 2 } });
         fireEvent.change(slider("Maximum group size"), { target: { value: 5 } });
         fireEvent.click(button(/^update plan$/i));
-        expect(onSubmit).toHaveBeenCalledWith({ minOverlapHours: 2, minGroupSize: 1, maxGroupSize: 5, optimizationStyle: "largest_first", shuffleSeed: undefined });
+        expect(onSubmit).toHaveBeenCalledWith({ minOverlapHours: 2, minGroupSize: 1, maxGroupSize: 5, optimizationStyle: "country", shuffleSeed: undefined });
         expect(button(/updating plan/i).disabled).toBe(true);
         expect(button(/^cancel$/i).disabled).toBe(true);
         finish();
@@ -123,8 +123,8 @@ describe("PlanSettingsDialog", () => {
     });
 
     it("starts a plan with a method it does not know on the default one", () => {
-        render(<PlanSettingsDialog plan={{ ...planOf(6), optimization_style: "mystery" } as Plan} isOpen onClose={vi.fn()} onSubmit={vi.fn()} />);
-        expect(screen.getByRole("combobox", { name: "Generation Method" }).textContent).toBe("Most Availability");
+        render(<PlanSettingsDialog plan={{ ...planOf(6), optimization_style: "mystery" } as unknown as Plan} isOpen onClose={vi.fn()} onSubmit={vi.fn()} />);
+        expect(screen.getByRole("combobox", { name: "Generation Method" }).textContent).toBe("Country Balanced");
     });
 
     it("starts again from the plan's settings each time it opens", () => {

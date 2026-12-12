@@ -30,6 +30,7 @@ type CEProfile = Entity & {
     timeWindows?: TimeWindow[];
     bio?: string;
     avatar_url?: string;
+    cohorts?: Cohort[];
 }
 
 type Student = CEProfile & {
@@ -93,7 +94,7 @@ type Plan = Entity & {
     avg_country_count: number;
     avg_duration: number;
     total_duration: number;
-    optimization_style: string;
+    optimization_style: OptimizationStyle
 }
 
 // TODO table does not have an ID column
@@ -143,7 +144,15 @@ type TimeSlot = Partial<TimeWindow> & {
 
 const GENDER_OPTION = ['Female', 'Male', 'Other']
 
-export { GENDER_OPTION };
+enum OptimizationStyle {
+    Country = 'country',
+    SmallestFirst = 'smallest_first',
+    LargestFirst = 'largest_first',
+    Balanced = 'balanced',
+    Random = 'random'
+}
+
+export { GENDER_OPTION, OptimizationStyle };
 
 export type {
     CEProfile,

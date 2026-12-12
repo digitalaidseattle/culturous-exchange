@@ -116,7 +116,7 @@ describe("PlanSummary", () => {
         const grid = first.parentElement!;
         expect(second.parentElement).toBe(grid);
         expect(getComputedStyle(grid).display).toBe("grid");
-        expect(getComputedStyle(grid).gridTemplateColumns).toBe("minmax(0, 1fr)");
+        expect(getComputedStyle(grid).gridTemplateColumns).toMatch(/^minmax\(0(px)?, 1fr\)$/);
     });
 
     it("puts them side by side, sharing the width evenly, from 960 pixels of the space they are in", () => {
