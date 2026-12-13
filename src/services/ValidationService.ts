@@ -25,6 +25,16 @@ export class NameValidator implements Validator<CEProfile> {
   }
 }
 
+class StudentNamePartValidator implements Validator<Student> {
+  constructor(private field: 'first_name' | 'last_name', private label: string) {}
+
+  validate(student: Student): ValidationError[] {
+    return student[this.field]?.trim()
+      ? []
+      : [{ isValid: false, field: this.field, message: `${this.label} is required` }];
+  }
+}
+
 const EMAIL_REGEX = new RegExp('^[a-zA-Z0-9._]+@[a-zA-Z0-9-]+(\\.[a-zA-Z0-9]+)+$');
 export class EmailValidator implements Validator<CEProfile> {
   validate(profile: CEProfile): ValidationError[] {
@@ -151,7 +161,8 @@ class StudentValidationService extends ProfileValidationService<Student> {
   constructor() {
     super(
       {
-        'name': new NameValidator(),
+        'first_name': new StudentNamePartValidator('first_name', 'First name'),
+        'last_name': new StudentNamePartValidator('last_name', 'Last name'),
         'age': new AgeValidator(),
         'email': new EmailValidator(),
         'city': new CityValidator(),

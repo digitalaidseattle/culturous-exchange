@@ -8,9 +8,9 @@ vi.mock('../services/ValidationService', () => ({
 }));
 
 vi.mock('./StudentForm', () => ({
-  default: ({ student, legacyName, onChange }: { student: Student; legacyName: boolean; onChange: (result: { student: Student; valid: boolean }) => void }) => (
+  default: ({ student, onChange }: { student: Student; onChange: (result: { student: Student; valid: boolean }) => void }) => (
     <>
-      <span>{legacyName ? 'legacy mode' : 'split mode'}</span>
+      <span>{`Names: ${student.first_name ?? ''}|${student.last_name ?? ''}`}</span>
       <button onClick={() => onChange({ student: { ...student, first_name: ' Ana ', last_name: ' Smith ', name: 'Ana Smith' }, valid: true })}>Edit</button>
     </>
   )
@@ -27,10 +27,15 @@ describe('StudentModal', () => {
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ first_name: 'Ana', last_name: 'Smith', name: 'Ana Smith' }));
   });
 
-  it('keeps the initial name mode while the form changes', () => {
-    render(<StudentModal mode="edit" student={{ id: '1', name: 'Legacy Name' } as Student} open onClose={() => {}} onChange={() => {}} />);
-    expect(screen.getByText('legacy mode')).toBeTruthy();
-    fireEvent.click(screen.getByText('Edit'));
-    expect(screen.getByText('legacy mode')).toBeTruthy();
+  it('prefills a legacy name without saving it', () => {
+    const onChange = vi.fn();
+    render(<StudentModal mode="edit" student={{ id: '1', name: 'Ana Maria Smith' } as Student} open onClose={() => {}} onChange={onChange} />);
+    expect(screen.getByText('Names: Ana|Maria Smith')).toBeTruthy();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('preserves existing split names', () => {
+    render(<StudentModal mode="edit" student={{ id: '1', name: 'Ana Maria Smith', first_name: 'Ana Maria', last_name: 'Smith' } as Student} open onClose={() => {}} onChange={() => {}} />);
+    expect(screen.getByText('Names: Ana Maria|Smith')).toBeTruthy();
   });
 });

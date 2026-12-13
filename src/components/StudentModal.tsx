@@ -13,12 +13,20 @@ interface Props {
   onChange: (updated: Student) => void;
 }
 
+function prepareStudent(student: Student, mode: Props['mode']): Student {
+  if (mode !== 'edit' || student.first_name || student.last_name || !student.name.trim()) {
+    return student;
+  }
+
+  const [firstName, ...lastName] = student.name.trim().split(/\s+/);
+  return { ...student, first_name: firstName, last_name: lastName.join(' ') };
+}
+
 const StudentModal: React.FC<Props> = ({ mode, student, open, onClose, onChange }) => {
   const validationService = StudentValidationService.getInstance();
 
-  const [updated, setUpdated] = useState<Student>(student);
+  const [updated, setUpdated] = useState<Student>(() => prepareStudent(student, mode));
   const [valid, setValid] = useState<boolean>(false);
-  const legacyName = Boolean(student.name) && !student.first_name && !student.last_name;
 
   useEffect(() => {
     if (open) {
@@ -27,8 +35,8 @@ const StudentModal: React.FC<Props> = ({ mode, student, open, onClose, onChange 
   }, [open]);
 
   useEffect(() => {
-    setUpdated(student);
-  }, [student]);
+    setUpdated(prepareStudent(student, mode));
+  }, [student, mode]);
 
   function handleChange(result: { student: Student; valid: boolean }) {
     setUpdated(result.student);
@@ -61,7 +69,6 @@ const StudentModal: React.FC<Props> = ({ mode, student, open, onClose, onChange 
           <StudentForm
             key={student.id}
             student={updated}
-            legacyName={legacyName}
             showCohort={mode === 'edit'}
             onChange={handleChange}
           />

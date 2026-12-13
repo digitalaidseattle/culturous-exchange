@@ -13,27 +13,29 @@ const student = { id: '1', name: '', email: 'ana@example.com', city: 'Paris', co
 describe('student name form', () => {
   it('saves separate names and keeps the legacy name in sync', () => {
     const onChange = vi.fn();
-    const { container } = render(<StudentForm student={student} legacyName={false} onChange={onChange} />);
+    const { container } = render(<StudentForm student={student} onChange={onChange} />);
     const first = container.querySelector<HTMLInputElement>('input[name="first_name"]')!;
     const last = container.querySelector<HTMLInputElement>('input[name="last_name"]')!;
     fireEvent.change(first, { target: { value: 'Ana' } });
+    expect(container.textContent).not.toContain('Last name is required');
+    expect(onChange.mock.lastCall?.[0].valid).toBe(false);
+    fireEvent.change(last, { target: { value: ' ' } });
     expect(container.textContent).toContain('Last name is required');
     fireEvent.change(last, { target: { value: 'Smith' } });
     expect(onChange.mock.lastCall?.[0].student).toMatchObject({ first_name: 'Ana', last_name: 'Smith', name: 'Ana Smith' });
   });
 
-  it('keeps legacy full names editable without splitting them', () => {
+  it('validates the first name using its own field error', () => {
     const onChange = vi.fn();
-    const { container } = render(<StudentForm student={{ ...student, name: 'Legacy Name' }} legacyName onChange={onChange} />);
-    const full = container.querySelector<HTMLInputElement>('input[name="name"]')!;
-    expect(container.querySelector('input[name="first_name"]')).toBeNull();
-    fireEvent.change(full, { target: { value: 'Updated Name' } });
-    expect(onChange.mock.lastCall?.[0].student.name).toBe('Updated Name');
+    const { container } = render(<StudentForm student={student} onChange={onChange} />);
+    fireEvent.change(container.querySelector('input[name="first_name"]')!, { target: { value: ' ' } });
+    expect(container.textContent).toContain('First name is required');
+    expect(container.textContent).not.toContain('Last name is required');
   });
 
   it('updates both split fields and the full name when editing', () => {
     const onChange = vi.fn();
-    const { container } = render(<StudentForm student={{ ...student, name: 'Ana Smith', first_name: 'Ana', last_name: 'Smith' }} legacyName={false} onChange={onChange} />);
+    const { container } = render(<StudentForm student={{ ...student, name: 'Ana Smith', first_name: 'Ana', last_name: 'Smith' }} onChange={onChange} />);
     fireEvent.change(container.querySelector('input[name="last_name"]')!, { target: { value: 'Jones' } });
     expect(onChange.mock.lastCall?.[0].student).toMatchObject({ first_name: 'Ana', last_name: 'Jones', name: 'Ana Jones' });
   });
