@@ -166,6 +166,7 @@ class StudentValidationService extends ProfileValidationService<Student> {
   constructor() {
     super(
       {
+        'name': new NameValidator(),
         'first_name': new FirstNameValidator(),
         'last_name': new LastNameValidator(),
         'age': new AgeValidator(),
