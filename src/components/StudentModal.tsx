@@ -13,10 +13,19 @@ interface Props {
   onChange: (updated: Student) => void;
 }
 
+function prepareStudent(student: Student, mode: Props['mode']): Student {
+  if (mode !== 'edit' || student.first_name || student.last_name || !student.name.trim()) {
+    return student;
+  }
+
+  const [firstName, ...lastName] = student.name.trim().split(/\s+/);
+  return { ...student, first_name: firstName, last_name: lastName.join(' ') };
+}
+
 const StudentModal: React.FC<Props> = ({ mode, student, open, onClose, onChange }) => {
   const validationService = StudentValidationService.getInstance();
 
-  const [updated, setUpdated] = useState<Student>(student);
+  const [updated, setUpdated] = useState<Student>(() => prepareStudent(student, mode));
   const [valid, setValid] = useState<boolean>(false);
 
   useEffect(() => {
@@ -26,8 +35,8 @@ const StudentModal: React.FC<Props> = ({ mode, student, open, onClose, onChange 
   }, [open]);
 
   useEffect(() => {
-    setUpdated(student);
-  }, [student]);
+    setUpdated(prepareStudent(student, mode));
+  }, [student, mode]);
 
   function handleChange(result: { student: Student; valid: boolean }) {
     setUpdated(result.student);
@@ -37,7 +46,11 @@ const StudentModal: React.FC<Props> = ({ mode, student, open, onClose, onChange 
   function handleSubmit(): void {
     const errors = validationService.validate(updated);
     if (errors.length === 0) {
-      onChange(updated);
+      onChange({
+        ...updated,
+        first_name: updated.first_name?.trim(),
+        last_name: updated.last_name?.trim()
+      });
     } else {
       setValid(false);
     }
@@ -54,6 +67,7 @@ const StudentModal: React.FC<Props> = ({ mode, student, open, onClose, onChange 
         <DialogTitle>{mode === 'add' ? `${UI_STRINGS.NEW} ${UI_STRINGS.DETAILS}` : `${UI_STRINGS.EDIT} ${UI_STRINGS.DETAILS}`}</DialogTitle>
         <DialogContent>
           <StudentForm
+            key={student.id}
             student={updated}
             showCohort={mode === 'edit'}
             onChange={handleChange}

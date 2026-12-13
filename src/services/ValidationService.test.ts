@@ -1,7 +1,28 @@
 import { describe, expect, it } from "vitest";
 import { Student, TimeWindow } from "../api/types";
-import { AgeValidator, CityValidator, CountryValidator, StateValidator, TimeWindowValidator } from "./ValidationService";
+import { AgeValidator, CityValidator, CountryValidator, NameValidator, StateValidator, StudentValidationService, TimeWindowValidator } from "./ValidationService";
 describe("SpeadsheetValidationService", () => {
+    it('accepts short names and rejects blank names', () => {
+        const validator = new NameValidator();
+        expect(validator.validate({ name: 'Li' } as Student)).toEqual([]);
+        expect(validator.validate({ name: ' ' } as Student)).toEqual([
+            { isValid: false, field: 'name', message: 'Name is required' }
+        ]);
+    });
+    it('validates separate student names', () => {
+        const validator = StudentValidationService.getInstance();
+        const student = { first_name: ' ', last_name: 'Smith' } as Student;
+        expect(validator.validate(student, 'first_name')).toEqual([
+            { isValid: false, field: 'first_name', message: 'First name is required' }
+        ]);
+        expect(validator.validate(student, 'last_name')).toEqual([]);
+        student.first_name = 'Ana';
+        student.last_name = '';
+        expect(validator.validate(student, 'first_name')).toEqual([]);
+        expect(validator.validate(student, 'last_name')).toEqual([
+            { isValid: false, field: 'last_name', message: 'Last name is required' }
+        ]);
+    });
     it("validate age", () => {
         const validator = new AgeValidator();
         const student = {

@@ -59,6 +59,9 @@ const StudentForm: React.FC<Props> = ({ student, showCohort = true, onChange }) 
   const handleFieldChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = event.target;
     const next = { ...updated, [name]: value };
+    if (name === 'first_name' || name === 'last_name') {
+      next.name = [next.first_name?.trim(), next.last_name?.trim()].filter(Boolean).join(' ');
+    }
     setUpdated(next);
 
     const validationErrors = updateValidationErrors(next, name);
@@ -131,16 +134,12 @@ const StudentForm: React.FC<Props> = ({ student, showCohort = true, onChange }) 
 
   return (
     <Box gap={1.5} display="flex" flexDirection="column">
-      <CETextInput
-        name="name"
-        value={updated.name || ''}
-        label={UI_STRINGS.FULL_NAME}
-        required={true}
-        type="text"
-        handleFieldChange={handleFieldChange}
-        isError={hasFieldError('name')}
-        errorText={getFieldError('name')}
-      />
+      <CETextInput name="first_name" value={updated.first_name || ''} label="First name"
+        required={true} type="text" handleFieldChange={handleFieldChange}
+        isError={hasFieldError('first_name')} errorText={getFieldError('first_name')} />
+      <CETextInput name="last_name" value={updated.last_name || ''} label="Last name"
+        required={true} type="text" handleFieldChange={handleFieldChange}
+        isError={hasFieldError('last_name')} errorText={getFieldError('last_name')} />
       <CETextInput
         name="email"
         value={updated.email || ''}

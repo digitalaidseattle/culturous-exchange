@@ -18,10 +18,25 @@ export interface Validator<T> {
 
 export class NameValidator implements Validator<CEProfile> {
   validate(profile: CEProfile): ValidationError[] {
-    if (profile.name.trim().length < MIN_NAME_LENGTH) {
-      return [{ isValid: false, field: 'name', message: `${UI_STRINGS.NAME_AT_LEAST} ${MIN_NAME_LENGTH} ${UI_STRINGS.CHARACTERS}` }]
-    }
-    return []
+    return profile.name?.trim()
+      ? []
+      : [{ isValid: false, field: 'name', message: 'Name is required' }];
+  }
+}
+
+class FirstNameValidator implements Validator<Student> {
+  validate(student: Student): ValidationError[] {
+    return student.first_name?.trim()
+      ? []
+      : [{ isValid: false, field: 'first_name', message: 'First name is required' }];
+  }
+}
+
+class LastNameValidator implements Validator<Student> {
+  validate(student: Student): ValidationError[] {
+    return student.last_name?.trim()
+      ? []
+      : [{ isValid: false, field: 'last_name', message: 'Last name is required' }];
   }
 }
 
@@ -152,6 +167,8 @@ class StudentValidationService extends ProfileValidationService<Student> {
     super(
       {
         'name': new NameValidator(),
+        'first_name': new FirstNameValidator(),
+        'last_name': new LastNameValidator(),
         'age': new AgeValidator(),
         'email': new EmailValidator(),
         'city': new CityValidator(),
