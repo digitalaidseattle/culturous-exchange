@@ -16,27 +16,28 @@ export interface Validator<T> {
   validate(data: T): ValidationError[];
 }
 
-type NameFields = CEProfile & Pick<Student, 'first_name' | 'last_name'>;
-
-export class NameValidator implements Validator<NameFields> {
-  constructor(
-    private field: 'name' | 'first_name' | 'last_name' = 'name',
-    private message = 'Name is required'
-  ) {}
-
-  validate(profile: NameFields): ValidationError[] {
-    return profile[this.field]?.trim()
+export class NameValidator implements Validator<CEProfile> {
+  validate(profile: CEProfile): ValidationError[] {
+    return profile.name?.trim()
       ? []
-      : [{ isValid: false, field: this.field, message: this.message }];
+      : [{ isValid: false, field: 'name', message: 'Name is required' }];
   }
 }
 
-class FirstNameValidator extends NameValidator {
-  constructor() { super('first_name', 'First name is required'); }
+class FirstNameValidator implements Validator<Student> {
+  validate(student: Student): ValidationError[] {
+    return student.first_name?.trim()
+      ? []
+      : [{ isValid: false, field: 'first_name', message: 'First name is required' }];
+  }
 }
 
-class LastNameValidator extends NameValidator {
-  constructor() { super('last_name', 'Last name is required'); }
+class LastNameValidator implements Validator<Student> {
+  validate(student: Student): ValidationError[] {
+    return student.last_name?.trim()
+      ? []
+      : [{ isValid: false, field: 'last_name', message: 'Last name is required' }];
+  }
 }
 
 const EMAIL_REGEX = new RegExp('^[a-zA-Z0-9._]+@[a-zA-Z0-9-]+(\\.[a-zA-Z0-9]+)+$');

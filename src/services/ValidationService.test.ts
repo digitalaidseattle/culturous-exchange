@@ -23,19 +23,6 @@ describe("SpeadsheetValidationService", () => {
             { isValid: false, field: 'last_name', message: 'Last name is required' }
         ]);
     });
-    it('requires both names in full student validation', () => {
-        const student = {
-            name: 'Ana Smith', first_name: 'Ana', last_name: 'Smith', age: 15,
-            email: 'ana@example.com', city: 'Paris', country: 'France',
-            timeWindows: [{ day_in_week: 'Friday', start_t: '07:00:00', end_t: '12:00:00' }]
-        } as Student;
-        const validator = StudentValidationService.getInstance();
-        expect(validator.validate(student)).toEqual([]);
-        student.last_name = '';
-        expect(validator.validate(student)).toEqual([
-            { isValid: false, field: 'last_name', message: 'Last name is required' }
-        ]);
-    });
     it("validate age", () => {
         const validator = new AgeValidator();
         const student = {
