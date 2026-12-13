@@ -48,8 +48,8 @@ const StudentModal: React.FC<Props> = ({ mode, student, open, onClose, onChange 
     if (errors.length === 0) {
       onChange({
         ...updated,
-        first_name: updated.first_name?.trim() ?? updated.first_name,
-        last_name: updated.last_name?.trim() ?? updated.last_name
+        first_name: updated.first_name?.trim(),
+        last_name: updated.last_name?.trim()
       });
     } else {
       setValid(false);
