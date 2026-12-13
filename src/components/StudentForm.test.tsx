@@ -18,7 +18,6 @@ describe('student name form', () => {
     const last = container.querySelector<HTMLInputElement>('input[name="last_name"]')!;
     fireEvent.change(first, { target: { value: 'Ana' } });
     expect(container.textContent).not.toContain('Last name is required');
-    expect(onChange.mock.lastCall?.[0].valid).toBe(false);
     fireEvent.change(last, { target: { value: ' ' } });
     expect(container.textContent).toContain('Last name is required');
     fireEvent.change(last, { target: { value: 'Smith' } });

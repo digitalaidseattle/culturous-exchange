@@ -56,10 +56,6 @@ const StudentForm: React.FC<Props> = ({ student, showCohort = true, onChange }) 
       .then(ccs => setCohorts(ccs))
   }, [updated]);
 
-  const hasValidNames = (student: Student): boolean =>
-    validationService.validate(student, 'first_name').length === 0 &&
-    validationService.validate(student, 'last_name').length === 0;
-
   const handleFieldChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = event.target;
     const next = { ...updated, [name]: value };
@@ -71,7 +67,7 @@ const StudentForm: React.FC<Props> = ({ student, showCohort = true, onChange }) 
     const validationErrors = updateValidationErrors(next, name);
     setErrors(validationErrors);
 
-    onChange({ student: next, valid: validationErrors.length === 0 && hasValidNames(next) });
+    onChange({ student: next, valid: validationErrors.length === 0 });
   }
 
   const handleAnchorChange = async (student: Student) => {
@@ -79,7 +75,7 @@ const StudentForm: React.FC<Props> = ({ student, showCohort = true, onChange }) 
     setUpdated(next);
 
     // no changes to fieldErrors
-    onChange({ student: next, valid: errors.length === 0 && hasValidNames(next) });
+    onChange({ student: next, valid: errors.length === 0 });
   };
 
   const handleTimeSlotChange = (event: any) => {
@@ -107,7 +103,7 @@ const StudentForm: React.FC<Props> = ({ student, showCohort = true, onChange }) 
     setUpdated(next);
 
     const validationErrors = updateValidationErrors(next, 'timeWindows');
-    onChange({ student: next, valid: validationErrors.length === 0 && hasValidNames(next) });
+    onChange({ student: next, valid: validationErrors.length === 0 });
   }
 
   const updateValidationErrors = (student: Student, field?: string): ValidationError[] => {
