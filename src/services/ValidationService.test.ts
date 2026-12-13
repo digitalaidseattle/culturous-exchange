@@ -67,6 +67,8 @@ describe("SpeadsheetValidationService", () => {
         expect(response.length).toBe(1);
         expect(response[0].isValid).toBe(false);
         expect(response[0].message).toBe('Country is required');
+        student.country = " ";
+        expect(validator.validate(student)).toHaveLength(1);
         student.country = "Peru";
         response = validator.validate(student);
         expect(response.length).toBe(0);
@@ -93,6 +95,8 @@ describe("SpeadsheetValidationService", () => {
         expect(response.length).toBe(1);
         expect(response[0].isValid).toBe(false);
         expect(response[0].message).toBe('City is required');
+        student.city = " ";
+        expect(validator.validate(student)).toHaveLength(1);
         student.city = "Aiea";
         response = validator.validate(student);
         expect(response.length).toBe(0);
