@@ -16,26 +16,26 @@ export interface Validator<T> {
   validate(data: T): ValidationError[];
 }
 
-abstract class RequiredTextValidator<T> implements Validator<T> {
-  constructor(private field: Extract<keyof T, string>, private message: string) {}
+type NameFields = CEProfile & Pick<Student, 'first_name' | 'last_name'>;
 
-  validate(profile: T): ValidationError[] {
-    const value = profile[this.field];
-    return typeof value === 'string' && value.trim()
+export class NameValidator implements Validator<NameFields> {
+  constructor(
+    private field: 'name' | 'first_name' | 'last_name' = 'name',
+    private message = 'Name is required'
+  ) {}
+
+  validate(profile: NameFields): ValidationError[] {
+    return profile[this.field]?.trim()
       ? []
       : [{ isValid: false, field: this.field, message: this.message }];
   }
 }
 
-export class NameValidator extends RequiredTextValidator<CEProfile> {
-  constructor() { super('name', 'Name is required'); }
-}
-
-class FirstNameValidator extends RequiredTextValidator<Student> {
+class FirstNameValidator extends NameValidator {
   constructor() { super('first_name', 'First name is required'); }
 }
 
-class LastNameValidator extends RequiredTextValidator<Student> {
+class LastNameValidator extends NameValidator {
   constructor() { super('last_name', 'Last name is required'); }
 }
 
