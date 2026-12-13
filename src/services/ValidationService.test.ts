@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { Student, TimeWindow } from "../api/types";
-import { AgeValidator, CityValidator, CountryValidator, StateValidator, StudentValidationService, TimeWindowValidator } from "./ValidationService";
+import { AgeValidator, CityValidator, CountryValidator, NameValidator, StateValidator, StudentValidationService, TimeWindowValidator } from "./ValidationService";
 describe("SpeadsheetValidationService", () => {
+    it('accepts short names and rejects blank names', () => {
+        const validator = new NameValidator();
+        expect(validator.validate({ name: 'Li' } as Student)).toEqual([]);
+        expect(validator.validate({ name: ' ' } as Student)).toEqual([
+            { isValid: false, field: 'name', message: 'Name is required' }
+        ]);
+    });
     it('validates separate student names', () => {
         const validator = StudentValidationService.getInstance();
         const student = { first_name: ' ', last_name: 'Smith' } as Student;

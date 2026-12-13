@@ -16,23 +16,27 @@ export interface Validator<T> {
   validate(data: T): ValidationError[];
 }
 
-export class NameValidator implements Validator<CEProfile> {
-  validate(profile: CEProfile): ValidationError[] {
-    if (profile.name.trim().length < MIN_NAME_LENGTH) {
-      return [{ isValid: false, field: 'name', message: `${UI_STRINGS.NAME_AT_LEAST} ${MIN_NAME_LENGTH} ${UI_STRINGS.CHARACTERS}` }]
-    }
-    return []
+abstract class RequiredTextValidator<T> implements Validator<T> {
+  constructor(private field: Extract<keyof T, string>, private message: string) {}
+
+  validate(profile: T): ValidationError[] {
+    const value = profile[this.field];
+    return typeof value === 'string' && value.trim()
+      ? []
+      : [{ isValid: false, field: this.field, message: this.message }];
   }
 }
 
-class StudentNamePartValidator implements Validator<Student> {
-  constructor(private field: 'first_name' | 'last_name', private label: string) {}
+export class NameValidator extends RequiredTextValidator<CEProfile> {
+  constructor() { super('name', 'Name is required'); }
+}
 
-  validate(student: Student): ValidationError[] {
-    return student[this.field]?.trim()
-      ? []
-      : [{ isValid: false, field: this.field, message: `${this.label} is required` }];
-  }
+class FirstNameValidator extends RequiredTextValidator<Student> {
+  constructor() { super('first_name', 'First name is required'); }
+}
+
+class LastNameValidator extends RequiredTextValidator<Student> {
+  constructor() { super('last_name', 'Last name is required'); }
 }
 
 const EMAIL_REGEX = new RegExp('^[a-zA-Z0-9._]+@[a-zA-Z0-9-]+(\\.[a-zA-Z0-9]+)+$');
@@ -161,8 +165,8 @@ class StudentValidationService extends ProfileValidationService<Student> {
   constructor() {
     super(
       {
-        'first_name': new StudentNamePartValidator('first_name', 'First name'),
-        'last_name': new StudentNamePartValidator('last_name', 'Last name'),
+        'first_name': new FirstNameValidator(),
+        'last_name': new LastNameValidator(),
         'age': new AgeValidator(),
         'email': new EmailValidator(),
         'city': new CityValidator(),
