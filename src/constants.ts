@@ -202,6 +202,8 @@ export const PST_OFFSET = 8;
 
 // Minimum lengths for student attributes
 export const MIN_NAME_LENGTH = 4;
+export const MIN_CITY_LENGTH = 1;
+export const MIN_COUNTRY_LENGTH = 1;
 
 // Minimum and maximum allowable ages for students
 export const MIN_STUDENT_AGE = 13;

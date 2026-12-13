@@ -1,6 +1,8 @@
 import { CEProfile, Facilitator, Student, ValidationError } from "../api/types";
 import {
   MIN_NAME_LENGTH,
+  MIN_CITY_LENGTH,
+  MIN_COUNTRY_LENGTH,
   MIN_STUDENT_AGE,
   MAX_STUDENT_AGE,
   UI_STRINGS,
@@ -15,11 +17,11 @@ export interface Validator<T> {
 }
 
 abstract class RequiredTextValidator<T> implements Validator<T> {
-  constructor(private field: Extract<keyof T, string>, private message: string) {}
+  constructor(private field: Extract<keyof T, string>, private message: string, private minLength = 1) {}
 
   validate(profile: T): ValidationError[] {
     const value = profile[this.field];
-    return typeof value === 'string' && value.trim()
+    return typeof value === 'string' && value.trim().length >= this.minLength
       ? []
       : [{ isValid: false, field: this.field, message: this.message }];
   }
@@ -48,7 +50,7 @@ export class EmailValidator implements Validator<CEProfile> {
 }
 
 export class CityValidator extends RequiredTextValidator<CEProfile> {
-  constructor() { super('city', UI_STRINGS.CITY_REQUIRED); }
+  constructor() { super('city', UI_STRINGS.CITY_REQUIRED, MIN_CITY_LENGTH); }
 }
 
 export class AgeValidator implements Validator<Student> {
@@ -64,7 +66,7 @@ export class AgeValidator implements Validator<Student> {
 }
 
 export class CountryValidator extends RequiredTextValidator<CEProfile> {
-  constructor() { super('country', UI_STRINGS.COUNTRY_REQUIRED); }
+  constructor() { super('country', UI_STRINGS.COUNTRY_REQUIRED, MIN_COUNTRY_LENGTH); }
 }
 
 // Country answers that mean the United States, compared after
