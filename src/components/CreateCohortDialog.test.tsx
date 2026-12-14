@@ -157,6 +157,15 @@ describe("CreateCohortDialog", () => {
             expect(notifications.success).toHaveBeenCalledWith("Cohort Winter 2027 created.");
         });
 
+        it("is a medium window for the first step, and a large one for the plan step, where the charts sit side by side", async () => {
+            renderDialog();
+            expect(document.querySelector(".MuiDialog-paperWidthMd")).toBeTruthy();
+            typeName("Winter 2027");
+            fireEvent.click(nextButton());
+            await onPlanStep();
+            expect(document.querySelector(".MuiDialog-paperWidthLg")).toBeTruthy();
+        });
+
         it("without a file, creates the cohort from the students who are not in a cohort yet", async () => {
             renderDialog();
             typeName("Winter 2027");
@@ -261,7 +270,7 @@ describe("CreateCohortDialog", () => {
             expect(screen.getByRole("slider", { name: "Minimum overlap" })).toBeTruthy();
             expect(screen.getByRole("slider", { name: "Minimum group size" })).toBeTruthy();
             expect(screen.getByRole("slider", { name: "Maximum group size" })).toBeTruthy();
-            expect(screen.getByRole("button", { name: /optimize/i })).toBeTruthy();
+            expect(screen.getByRole("slider", { name: "Most groups" })).toBeTruthy();
             expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
             expect(screen.getByRole("button", { name: "Create plan" })).toBeTruthy();
         });

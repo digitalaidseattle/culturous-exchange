@@ -119,15 +119,29 @@ describe("PlanSummary", () => {
         expect(getComputedStyle(grid).gridTemplateColumns).toMatch(/^minmax\(0(px)?, 1fr\)$/);
     });
 
-    it("puts them side by side, sharing the width evenly, from 960 pixels of the space they are in", () => {
+    it("puts them side by side, sharing the width evenly, from 900 pixels of the space they are in", () => {
         render(<PlanSummary stats={stats} />);
-        expect(SIDE_BY_SIDE_WIDTH).toBe(960);
+        expect(SIDE_BY_SIDE_WIDTH).toBe(900);
         expect(allCss()).toMatch(new RegExp("@container \\(min-width: " + SIDE_BY_SIDE_WIDTH + "px\\)\\{[^}]*grid-template-columns:repeat\\(2, minmax\\(0, 1fr\\)\\)"));
     });
 
-    it("stays stacked in the New Plan window, which is narrower than that", () => {
-        // 900 wide with 24 pixels of padding each side
+    it("stays stacked in a medium window, but has room in a large one on an ordinary laptop screen", () => {
+        // a medium window is 900 wide with 24 pixels of padding each side
         expect(900 - 48).toBeLessThan(SIDE_BY_SIDE_WIDTH);
+        // a large window on a screen 1057 wide: 32 pixels of margin and 24 of padding each side
+        expect(1057 - 64 - 48).toBeGreaterThanOrEqual(SIDE_BY_SIDE_WIDTH);
+        // and each chart then has more than 320 pixels
+        expect((SIDE_BY_SIDE_WIDTH - TOTALS_COLUMN_WIDTH - 16 - 16) / 2).toBeGreaterThan(320);
+    });
+
+    it("makes the totals as tall as the charts when they are beside them, and spreads the totals down the panel", () => {
+        render(<PlanSummary stats={stats} />);
+        const css = allCss();
+        // beside the charts, the panel stretches to the row's height instead of starting at the top at its own height
+        expect(css).toMatch(new RegExp("@container \\(min-width: " + TOTALS_BESIDE_WIDTH + "px\\)\\{[^}]*align-self:stretch"));
+        expect(css).not.toMatch(/align-self:start/);
+        // and its totals are spread evenly down it
+        expect(css).toMatch(/justify-content:space-around/);
     });
 
     it("says there are no groups yet, and draws no chart, for a plan with none", () => {

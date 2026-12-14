@@ -12,7 +12,6 @@ vi.mock("@digitalaidseattle/core", () => ({ useNotifications: () => notification
 
 import { Placement, Plan, Student, TimeWindow } from "../api/types";
 import { CETimeWindowService, DEFAULT_TIMEZONE } from "../services/time/ceTimeWindowService";
-import { ARRANGEMENTS_TO_COMPARE } from "../services/plan/planGeneration";
 import PlanSettingsDialog from "./PlanSettingsDialog";
 
 const service = CETimeWindowService.getInstance();
@@ -47,9 +46,50 @@ describe("PlanSettingsDialog", () => {
     it("has the generation sliders, starting from the plan's group size", () => {
         renderDialog();
         expect(screen.getByRole("heading", { name: "Plan settings" })).toBeTruthy();
-        expect(slider("Minimum overlap").value).toBe("0");
-        expect(slider("Minimum group size").value).toBe("1");
+        expect(slider("Minimum overlap").value).toBe("2");
+        // never more than the plan's largest group
+        expect(slider("Minimum group size").value).toBe("6");
         expect(slider("Maximum group size").value).toBe("6");
+    });
+
+    it("has a Number of groups range slider, starting from the plan's own number of groups", () => {
+        renderDialog();
+        // twelve students in groups of at most six would take two groups, but the plan has four
+        expect(slider("Fewest groups").value).toBe("4");
+        expect(slider("Most groups").value).toBe("4");
+        // and a group is at least three students, so there can be at most four
+        expect(slider("Most groups").max).toBe("4");
+        expect(screen.getByText("Exactly 4 groups")).toBeTruthy();
+    });
+
+    it("starts the number of groups at the usual range when the plan has a number within it", () => {
+        const plan = planOf(6);
+        // two groups of six
+        plan.groups = plan.groups.slice(0, 2);
+        plan.placements.forEach((p, i) => { p.group_id = `g${i % 2}`; });
+        plan.groups.forEach(g => { g.placements = plan.placements.filter(p => p.group_id === g.id); });
+        renderDialog({ plan });
+        expect(slider("Fewest groups").value).toBe("2");
+        expect(slider("Most groups").value).toBe("2");
+        // so it follows the group sizes
+        fireEvent.change(slider("Minimum group size"), { target: { value: 3 } });
+        fireEvent.change(slider("Maximum group size"), { target: { value: 4 } });
+        expect(slider("Fewest groups").value).toBe("3");
+        expect(slider("Most groups").value).toBe("4");
+    });
+
+    it("shows the groups a different number would make, as the preview", () => {
+        renderDialog();
+        fireEvent.change(slider("Minimum group size"), { target: { value: 3 } });
+        fireEvent.change(slider("Fewest groups"), { target: { value: 3 } });
+        fireEvent.change(slider("Most groups"), { target: { value: 3 } });
+        expect(total("Groups")).toBe(3);
+        expect(total("Students")).toBe(12);
+        expect(screen.queryByText(/This is the plan as it is now/)).toBeNull();
+        fireEvent.change(slider("Fewest groups"), { target: { value: 1 } });
+        fireEvent.change(slider("Most groups"), { target: { value: 1 } });
+        expect(total("Groups")).toBe(1);
+        expect(total("Waitlisted students")).toBe(6);
     });
 
     it("has the summary stats, first of the plan as it is now", () => {
@@ -66,16 +106,17 @@ describe("PlanSettingsDialog", () => {
         fireEvent.change(slider("Maximum group size"), { target: { value: 7 } });
         expect(total("Groups")).toBe(2);
         expect(total("Students")).toBe(12);
+        fireEvent.change(slider("Minimum group size"), { target: { value: 3 } });
         fireEvent.change(slider("Maximum group size"), { target: { value: 4 } });
         expect(total("Groups")).toBe(3);
         expect(screen.queryByText(/This is the plan as it is now/)).toBeNull();
         expect(screen.getByText(/Updates as you change the settings/)).toBeTruthy();
     });
 
-    it("has Cancel, Optimize and Update plan", () => {
+    it("has Cancel and Update plan, and no Optimize", () => {
         renderDialog();
         expect(button(/^cancel$/i)).toBeTruthy();
-        expect(button(/optimize/i)).toBeTruthy();
+        expect(screen.queryByRole("button", { name: /optimize/i })).toBeNull();
         expect(button(/^update plan$/i)).toBeTruthy();
         expect(screen.queryByRole("button", { name: "Submit" })).toBeNull();
     });
@@ -87,22 +128,16 @@ describe("PlanSettingsDialog", () => {
         expect(onSubmit).not.toHaveBeenCalled();
     });
 
-    it("Optimize only changes the preview: it does not update the plan", async () => {
-        const { onSubmit } = renderDialog();
-        fireEvent.click(button(/optimize/i));
-        await waitFor(() => expect(screen.getByText(/No other grouping waitlisted fewer students than 0\./)).toBeTruthy(), { timeout: 5000 });
-        await waitFor(() => expect(button(/optimize/i).disabled).toBe(false), { timeout: 5000 });
-        expect(onSubmit).not.toHaveBeenCalled();
-    });
-
-    it("Update plan hands over the settings, and the arrangement Optimize chose, and stays busy until done", async () => {
+    it("Update plan hands over the settings, and stays busy until done", async () => {
         let finish: () => void = () => { };
         const onSubmit = vi.fn().mockImplementation(() => new Promise<void>(resolve => { finish = resolve; }));
         renderDialog({ onSubmit });
         fireEvent.change(slider("Minimum overlap"), { target: { value: 2 } });
+        fireEvent.change(slider("Minimum group size"), { target: { value: 3 } });
         fireEvent.change(slider("Maximum group size"), { target: { value: 5 } });
         fireEvent.click(button(/^update plan$/i));
-        expect(onSubmit).toHaveBeenCalledWith({ minOverlapHours: 2, minGroupSize: 1, maxGroupSize: 5, optimizationStyle: "country", shuffleSeed: undefined });
+        // the range of groups follows the group sizes: 12 students in groups of 3 to 5
+        expect(onSubmit).toHaveBeenCalledWith({ minOverlapHours: 2, minGroupSize: 3, maxGroupSize: 5, groupCountRange: { min: 3, max: 4 }, optimizationStyle: "country" });
         expect(button(/updating plan/i).disabled).toBe(true);
         expect(button(/^cancel$/i).disabled).toBe(true);
         finish();
@@ -136,25 +171,53 @@ describe("PlanSettingsDialog", () => {
         expect(screen.getByText(/This is the plan as it is now/)).toBeTruthy();
     });
 
-    it("names the button Optimize Waitlist", () => {
+    it("says under Preview that the plan is not changed until Update Plan, and no longer talks of Optimize", () => {
         renderDialog();
-        expect(button(/optimize waitlist/i).textContent).toMatch(/Optimize Waitlist$/);
+        expect(screen.getByText(/The plan is not changed until you press Update Plan/)).toBeTruthy();
+        fireEvent.change(slider("Maximum group size"), { target: { value: 7 } });
+        expect(screen.getByText(/Updates as you change the settings\. The plan is not changed until you press Update Plan/)).toBeTruthy();
+        expect(screen.queryByText(/Optimize|configurations/)).toBeNull();
     });
 
-    it("says under Preview what Optimize Waitlist does, and that the plan is not changed until Update Plan", () => {
-        renderDialog();
-        const help = screen.getByText(/Optimize Waitlist tries \d+ configurations/);
-        expect(help.textContent).toMatch(/tries 50 configurations based on your settings to find a grouping with a smaller waitlist/);
-        expect(help.textContent).toMatch(/not changed until you press Update Plan/);
+    it("hands over the plan's own number of groups when nothing was changed, so updating keeps it", () => {
+        const { onSubmit } = renderDialog();
+        fireEvent.click(button(/^update plan$/i));
+        expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ groupCountRange: { min: 4, max: 4 }, maxGroupSize: 6 }));
     });
 
-    it("says it tries as many configurations as Optimize compares", () => {
-        renderDialog();
-        expect(screen.getByText(/Optimize Waitlist tries/).textContent).toContain(`tries ${ARRANGEMENTS_TO_COMPARE} configurations`);
+    it("hands over the range of the number of groups that was set", () => {
+        const { onSubmit } = renderDialog();
+        fireEvent.change(slider("Fewest groups"), { target: { value: 2 } });
+        fireEvent.change(slider("Most groups"), { target: { value: 3 } });
+        fireEvent.click(button(/^update plan$/i));
+        expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ groupCountRange: { min: 2, max: 3 } }));
+    });
+
+    it("turns off the sliders while the plan is being updated", () => {
+        renderDialog({ onSubmit: vi.fn().mockReturnValue(new Promise(() => { })) });
+        fireEvent.click(button(/^update plan$/i));
+        expect(slider("Fewest groups").disabled).toBe(true);
+        expect(slider("Most groups").disabled).toBe(true);
+        expect(slider("Maximum group size").disabled).toBe(true);
     });
 
     it("says that updating replaces moves made by hand", () => {
         renderDialog();
         expect(screen.getByText(/regroups all of its students/)).toBeTruthy();
+    });
+
+    it("is wide enough for the preview to be laid out like a plan card", () => {
+        renderDialog();
+        // the charts sit side by side from 900 pixels of room, which a medium window (900 less padding) never has
+        expect(screen.getByRole("dialog").closest(".MuiDialog-paper") ?? screen.getByRole("dialog")).toBeTruthy();
+        expect(document.querySelector(".MuiDialog-paperWidthLg")).toBeTruthy();
+        expect(document.querySelector(".MuiDialog-paperWidthMd")).toBeNull();
+    });
+
+    it("starts the number of groups at the plan's own when it is outside the usual range", () => {
+        // four groups of three: the usual range for 12 students in groups of up to 6 is exactly 2
+        renderDialog();
+        expect(slider("Fewest groups").value).toBe("4");
+        expect(slider("Most groups").value).toBe("4");
     });
 });

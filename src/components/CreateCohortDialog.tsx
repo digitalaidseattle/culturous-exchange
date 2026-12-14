@@ -142,7 +142,8 @@ export const CreateCohortDialog = (props: {
                 // do not close the window while something is being made
                 onClose={busy ? undefined : onClose}
                 fullWidth
-                maxWidth="md"
+                // the plan step is as wide as the New Plan window, so its preview can have the charts side by side
+                maxWidth={step === PLAN_STEP ? "lg" : "md"}
                 slotProps={{ transition: { onExited: reset } }}>
                 <Box sx={{ display: 'grid', overflow: 'hidden', minHeight: 0 }}>
                     <Slide in={step === NAME_STEP} direction="right" appear={false} unmountOnExit>

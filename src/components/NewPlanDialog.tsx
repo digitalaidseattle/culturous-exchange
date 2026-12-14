@@ -23,7 +23,8 @@ export const NewPlanDialog = (props: { cohort: Cohort, open: boolean, onClose: (
             // do not close the window while the plan is being made
             onClose={busy ? undefined : onClose}
             fullWidth
-            maxWidth="md">
+            // wide enough for the preview to be laid out as a plan card is: the totals to the left of the two charts side by side
+            maxWidth="lg">
             <NewPlanPanel cohort={cohort} onClose={onClose} onBusyChange={setBusy} />
         </Dialog>
     );

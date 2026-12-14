@@ -11,7 +11,9 @@ import { CEEnrollmentService } from "../../services/ceEnrollmentService";
 import { CEPlanService } from '../plan/cePlanService';
 import { CEPlanDao } from '../../api/cePlanDao';
 import { CECohortDao } from '../../api/ceCohortDao';
+import { GroupCountRange } from '../plan/planGeneration';
 import { PlanGenerator } from '../plan/planGenerator';
+import { PlanProgressListener } from '../plan/planProgress';
 import { nextDefaultPlanName } from '../plan/planNaming';
 
 
@@ -23,8 +25,8 @@ export type NewPlanOptions = {
     minGroupSize?: number;
     /** the most students in a group, saved on the plan as its group size; nothing means the usual 10 */
     maxGroupSize?: number;
-    /** places students in the shuffled order this seed gives (see Optimize in the New Plan window); nothing means the fixed order */
-    shuffleSeed?: number;
+    /** the least and the most groups to make; nothing means enough for everyone at the largest size */
+    groupCountRange?: GroupCountRange;
 };
 
 class CECohortService {
@@ -48,7 +50,7 @@ class CECohortService {
      * Creates a plan for the cohort and groups its students. With no options this is the plan the
      * New Plan button always made; the New Plan window passes a name and the minimums.
      */
-    async createPlan(cohort: Cohort, options: NewPlanOptions = {}): Promise<Plan> {
+    async createPlan(cohort: Cohort, options: NewPlanOptions = {}, onProgress?: PlanProgressListener): Promise<Plan> {
         const planService = CEPlanService.getInstance();
         const planDao = CEPlanDao.getInstance();
         const planGenerator = PlanGenerator.getInstance();
@@ -59,15 +61,17 @@ class CECohortService {
         if (options.maxGroupSize) {
             overrides.group_size = options.maxGroupSize;
         }
+        onProgress?.({ step: 'preparing', done: 0, total: 2 });
         const created = await planService.create(cohort, overrides);
+        onProgress?.({ step: 'preparing', done: 1, total: 2 });
         const hydrated = await planDao.getById(created.id!);
-        const seeded = await planGenerator.run(hydrated!, {
+        onProgress?.({ step: 'preparing', done: 2, total: 2 });
+        // run saves the plan it builds, so it is not saved again here
+        return planGenerator.run(hydrated!, {
             minOverlapHours: options.minOverlapHours,
             minGroupSize: options.minGroupSize,
-            shuffleSeed: options.shuffleSeed
-        });
-        console.log('seeded', seeded)
-        return planService.save(seeded);
+            groupCountRange: options.groupCountRange
+        }, onProgress);
     }
 
     async nameExists(name: string): Promise<boolean> {

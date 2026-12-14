@@ -16,6 +16,7 @@ import { MAX_GROUP_SIZE } from '../../constants';
 import { CEPlanDao } from '../../api/cePlanDao';
 import { CEPlacementService } from '../cePlacementService';
 import { CEPlanService } from './cePlanService';
+import { PlanProgressListener } from './planProgress';
 
 class PlanGenerator {
   private static instance: PlanGenerator;
@@ -39,11 +40,13 @@ class PlanGenerator {
 
   /**
    * Builds the groups for a plan and saves them. The grouping itself is done by generatePlan,
-   * which the New Plan window also runs to preview the result.
+   * which the New Plan window also runs to preview the result. `onProgress` is told how the
+   * clearing of the old groups, the grouping and the saving are getting along (see planProgress).
    */
-  async run(plan: Plan, options: GenerationSettings = {}): Promise<Plan> {
-    const cleaned = await this.emptyPlan(plan)
+  async run(plan: Plan, options: GenerationSettings = {}, onProgress?: PlanProgressListener): Promise<Plan> {
+    const cleaned = await this.emptyPlan(plan, onProgress)
 
+    onProgress?.({ step: 'grouping', done: 0, total: 1 });
     const generated = generatePlan(cleaned.placements, {
       maxGroupSize: plan.group_size ?? MAX_GROUP_SIZE,
       optimizationStyle: plan.optimization_style,
@@ -53,21 +56,29 @@ class PlanGenerator {
     cleaned.placements = generated.placements;
 
     const evaluatedPlan = await planEvaluator.evaluate(cleaned); // to update country counts
-    const finalPlan = await this.planService.save(evaluatedPlan);
+    onProgress?.({ step: 'grouping', done: 1, total: 1 });
+    const finalPlan = await this.planService.save(evaluatedPlan, onProgress);
     return finalPlan;
   }
 
-  async emptyPlan(plan: Plan): Promise<Plan> {
+  async emptyPlan(plan: Plan, onProgress?: PlanProgressListener): Promise<Plan> {
     const planDao = CEPlanDao.getInstance();
+
+    const total = plan.placements.length + plan.groups.length;
+    let done = 0;
+    const cleared = () => onProgress?.({ step: 'clearing', done: ++done, total });
+    onProgress?.({ step: 'clearing', done, total });
 
     for (const placement of plan.placements) {
       await CEPlacementService.getInstance().updatePlacement(plan.id!, placement.student_id, { group_id: null });
       placement.group_id = undefined;
+      cleared();
     }
 
     for (const group of plan.groups) {
       // TODO check if there is a batch delete
       await this.groupService.deleteGroup(group);
+      cleared();
     }
 
     // requery the plan

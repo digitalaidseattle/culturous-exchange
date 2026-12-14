@@ -4,8 +4,8 @@
  *  @copyright 2026 Digital Aid Seattle
  *
  */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const notifications = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 const navigate = vi.hoisted(() => vi.fn());
@@ -24,10 +24,10 @@ vi.mock("../services/cohort/ceCohortService", () => ({
     CECohortService: { getInstance: () => ({ createPlan }) }
 }));
 
-import { Cohort, Enrollment, Placement, Student, TimeWindow } from "../api/types";
-import { generatePlan } from "../services/plan/planGeneration";
+import { Cohort, Enrollment, Student, TimeWindow } from "../api/types";
 import { CETimeWindowService, DEFAULT_TIMEZONE } from "../services/time/ceTimeWindowService";
 import { NewPlanDialog } from "./NewPlanDialog";
+import { ProgressToastProvider } from "./ProgressToast";
 
 const timeWindowService = CETimeWindowService.getInstance();
 const DAYS = ["Friday", "Saturday", "Sunday"];
@@ -51,14 +51,6 @@ const student = (id: string, windows: TimeWindow[], country = "Country"): Studen
 // twelve students free all weekend: two groups of six at the default settings
 const twelveFree = () => Array.from({ length: 12 }, (_, i) => student(`s${String(i).padStart(2, "0")}`, WHOLE_WEEKEND(), i % 2 ? "Brazil" : "Kenya"));
 
-// thirty students with different free time: in groups of up to 6, the order they are placed in changes who is waitlisted
-const mixedStudents = () => {
-    let seed = 5;
-    const next = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
-    return Array.from({ length: 30 }, (_, i) =>
-        student(`s${String(i).padStart(2, "0")}`, [0, 1, 2].filter(() => next() < 0.6).map(day => window(day as 0 | 1 | 2, "08", String(10 + Math.floor(next() * 8)).padStart(2, "0")))));
-};
-
 const renderDialog = (cohort: Cohort = cohortOf(twelveFree()), onClose = vi.fn()) => {
     render(<NewPlanDialog cohort={cohort} open onClose={onClose} />);
     return { onClose };
@@ -69,9 +61,9 @@ const slider = (name: string) => screen.getByRole("slider", { name }) as HTMLInp
 // what the two bar charts are drawing: the hours of shared time of each group, and its students and countries
 const barCharts = () => screen.getAllByTestId("bar-chart").map(chart => JSON.parse(chart.dataset.props!) as { xAxis: { data: string[] }[], series: { data: number[], label: string }[] });
 const setSlider = (name: string, value: number) => fireEvent.change(slider(name), { target: { value } });
-const optimizeButton = () => screen.getByRole("button", { name: /optimize/i }) as HTMLButtonElement;
 const waitlistTotal = () => total("Waitlisted students");
-const FINISHED = { timeout: 5000 };
+// the plan's usual starting settings ask for 2 hours of overlap and groups of 6 or more; some tests want the groupings without those
+const relaxed = () => { setSlider("Minimum overlap", 0); setSlider("Minimum group size", 3); };
 const createButton = () => screen.getByRole("button", { name: /create plan|creating/i }) as HTMLButtonElement;
 
 describe("NewPlanDialog", () => {
@@ -156,7 +148,7 @@ describe("NewPlanDialog", () => {
                 const cohort = cohortOf(twelveFree(), ["Plan 1", "Plan 2"]);
                 renderDialog(cohort);
                 fireEvent.click(createButton());
-                await waitFor(() => expect(createPlan).toHaveBeenCalledWith(cohort, expect.objectContaining({ name: "Plan 3" })));
+                await waitFor(() => expect(createPlan).toHaveBeenCalledWith(cohort, expect.objectContaining({ name: "Plan 3" }), expect.any(Function)));
             });
 
             it("does not replace a name the user typed", async () => {
@@ -201,17 +193,17 @@ describe("NewPlanDialog", () => {
             renderDialog();
             expect(screen.getAllByText("Group size")).toHaveLength(1);
             expect(screen.queryByText("Minimum group size")).toBeNull();
-            expect(screen.getAllByRole("slider")).toHaveLength(3);
+            expect(screen.getAllByRole("slider")).toHaveLength(5);
             expect(slider("Minimum group size").closest(".MuiSlider-root")).toBe(slider("Maximum group size").closest(".MuiSlider-root"));
         });
 
-        it("starts with no minimums and the usual largest group, which are the settings the plan always had", () => {
+        it("starts with 2 hours of minimum overlap and groups of 6 to 10 students", () => {
             renderDialog();
-            expect(slider("Minimum overlap").value).toBe("0");
-            expect(slider("Minimum group size").value).toBe("1");
+            expect(slider("Minimum overlap").value).toBe("2");
+            expect(slider("Minimum group size").value).toBe("6");
             expect(slider("Maximum group size").value).toBe("10");
-            expect(screen.getByText("No minimum")).toBeTruthy();
-            expect(screen.getByText("Up to 10 students")).toBeTruthy();
+            expect(screen.getByText("2 hours")).toBeTruthy();
+            expect(screen.getByText("6 to 10 students")).toBeTruthy();
         });
 
         it("says what a minimum is as it changes, with units", () => {
@@ -230,21 +222,23 @@ describe("NewPlanDialog", () => {
 
         it("says \"Up to\" when there is no minimum size, and \"Exactly\" when both ends meet", () => {
             renderDialog();
+            setSlider("Minimum group size", 3);
+            expect(screen.getByText("Up to 10 students")).toBeTruthy();
             setSlider("Maximum group size", 6);
             expect(screen.getByText("Up to 6 students")).toBeTruthy();
             setSlider("Minimum group size", 6);
             expect(screen.getByText("Exactly 6 students")).toBeTruthy();
-            setSlider("Minimum group size", 1);
-            setSlider("Maximum group size", 1);
-            expect(screen.getByText("Exactly 1 student")).toBeTruthy();
+            setSlider("Minimum group size", 3);
+            setSlider("Maximum group size", 3);
+            expect(screen.getByText("Exactly 3 students")).toBeTruthy();
         });
 
-        it("allows overlap in half hours, and group sizes from 1 to 15", () => {
+        it("allows overlap in half hours, and group sizes from 3 to 15", () => {
             renderDialog();
             expect(slider("Minimum overlap").step).toBe("0.5");
-            expect(slider("Minimum group size").min).toBe("1");
+            expect(slider("Minimum group size").min).toBe("3");
             expect(slider("Minimum group size").max).toBe("15");
-            expect(slider("Maximum group size").min).toBe("1");
+            expect(slider("Maximum group size").min).toBe("3");
             expect(slider("Maximum group size").max).toBe("15");
         });
 
@@ -314,6 +308,7 @@ describe("NewPlanDialog", () => {
 
         it("updates the groups as the largest group size changes", () => {
             renderDialog();
+            relaxed();
             expect(total("Groups")).toBe(2);
             // twelve students in groups of at most 4 take three groups
             setSlider("Maximum group size", 4);
@@ -330,8 +325,8 @@ describe("NewPlanDialog", () => {
 
         it("waitlists students who do not fit when the largest group is small and the minimum is high", () => {
             renderDialog();
-            setSlider("Maximum group size", 5);
             setSlider("Minimum group size", 5);
+            setSlider("Maximum group size", 5);
             // three groups of 4 cannot reach 5, so they are broken up, and two groups of 5 are formed from what is left
             expect(total("Students")).toBe(12);
             expect(total("Waitlisted students")).toBe(2);
@@ -349,14 +344,20 @@ describe("NewPlanDialog", () => {
             // eleven free all weekend, one free only Friday 8 to 9
             const students = [...Array.from({ length: 11 }, (_, i) => student(`a${String(i).padStart(2, "0")}`, WHOLE_WEEKEND())), student("z", [window(0, "08", "09")])];
             renderDialog(cohortOf(students));
+            setSlider("Minimum group size", 3);
+            // the usual 2 hours leaves out the one who is free for an hour
+            expect(total("Waitlisted students")).toBe(1);
+            setSlider("Minimum overlap", 0);
             expect(total("Waitlisted students")).toBe(0);
-            setSlider("Minimum overlap", 2);
+            setSlider("Minimum overlap", 1.5);
             expect(total("Waitlisted students")).toBe(1);
         });
 
         it("shows the overlap chart in hours of real shared time", () => {
-            const students = [student("a", [window(0, "08", "12")]), student("b", [window(0, "08", "12")])];
+            const students = ["a", "b", "c"].map(id => student(id, [window(0, "08", "12")]));
             renderDialog(cohortOf(students));
+            // three students are fewer than the usual smallest group
+            setSlider("Minimum group size", 3);
             expect(barCharts()[0].series).toEqual([{ data: [4], label: "hours" }]);
         });
 
@@ -395,7 +396,7 @@ describe("NewPlanDialog", () => {
             fireEvent.click(createButton());
 
             await waitFor(() => expect(navigate).toHaveBeenCalledWith("/plan/new-plan"));
-            expect(createPlan).toHaveBeenCalledWith(cohort, { name: "Spring Groups", minOverlapHours: 1.5, minGroupSize: 4, maxGroupSize: 8 });
+            expect(createPlan).toHaveBeenCalledWith(cohort, { name: "Spring Groups", minOverlapHours: 1.5, minGroupSize: 4, maxGroupSize: 8, groupCountRange: { min: 2, max: 3 } }, expect.any(Function));
             expect(onClose).toHaveBeenCalled();
             expect(notifications.success).toHaveBeenCalledWith("Plan My Plan created.");
         });
@@ -404,7 +405,7 @@ describe("NewPlanDialog", () => {
             const cohort = cohortOf(twelveFree());
             renderDialog(cohort);
             fireEvent.click(createButton());
-            await waitFor(() => expect(createPlan).toHaveBeenCalledWith(cohort, { name: "Plan 1", minOverlapHours: 0, minGroupSize: 1, maxGroupSize: 10 }));
+            await waitFor(() => expect(createPlan).toHaveBeenCalledWith(cohort, { name: "Plan 1", minOverlapHours: 2, minGroupSize: 6, maxGroupSize: 10, groupCountRange: { min: 2, max: 2 } }, expect.any(Function)));
         });
 
         it("trims spaces around the name", async () => {
@@ -452,6 +453,37 @@ describe("NewPlanDialog", () => {
             expect(createButton().textContent).toBe("Create plan");
         });
 
+        it("shows a progress toast while the plan is made, with what the service reports, and says Done", async () => {
+            let report: (progress: { step: string, done: number, total: number }) => void = () => { };
+            let finish: (plan: { id: string, name: string }) => void = () => { };
+            createPlan.mockImplementation((_cohort, _options, listener) => new Promise(resolve => { report = listener; finish = resolve; }));
+            render(<ProgressToastProvider><NewPlanDialog cohort={cohortOf(twelveFree())} open onClose={vi.fn()} /></ProgressToastProvider>);
+            expect(screen.queryByRole("status")).toBeNull();
+
+            fireEvent.click(createButton());
+            await screen.findByText("Creating Plan 1");
+            act(() => report({ step: "saving", done: 7, total: 20 }));
+            expect(screen.getByText("Saving the groups and students: 7 of 20")).toBeTruthy();
+
+            act(() => finish({ id: "p", name: "Plan 1" }));
+            await waitFor(() => expect(navigate).toHaveBeenCalledWith("/plan/p"));
+            expect(screen.getByText("Done")).toBeTruthy();
+        });
+
+        it("takes the toast away when making the plan fails", async () => {
+            createPlan.mockRejectedValue(new Error("offline"));
+            render(<ProgressToastProvider><NewPlanDialog cohort={cohortOf(twelveFree())} open onClose={vi.fn()} /></ProgressToastProvider>);
+            fireEvent.click(createButton());
+            await waitFor(() => expect(notifications.error).toHaveBeenCalledWith("Could not create plan. offline"));
+            await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+        });
+
+        it("is a large window, wide enough for the charts to sit side by side as they do on a plan card", () => {
+            renderDialog();
+            expect(document.querySelector(".MuiDialog-paperWidthLg")).toBeTruthy();
+            expect(document.querySelector(".MuiDialog-paperWidthMd")).toBeNull();
+        });
+
         it("closes without creating anything on Cancel", () => {
             const { onClose } = renderDialog();
             setSlider("Minimum group size", 5);
@@ -462,169 +494,169 @@ describe("NewPlanDialog", () => {
         });
     });
 
-    describe("optimizing", () => {
-        const sixAtMost = () => setSlider("Maximum group size", 6);
+    describe("number of groups", () => {
+        // twelve free students, so groups of at most 10 take two groups, and there can be four at most
+        const fewest = () => slider("Fewest groups");
+        const most = () => slider("Most groups");
 
-        afterEach(() => { vi.restoreAllMocks(); });
-
-        it("has an Optimize button next to the sliders, below the charts", () => {
+        it("has a Number of groups range slider below the charts, starting at what it takes to seat everyone", () => {
             renderDialog();
             const after = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-            expect(optimizeButton().disabled).toBe(false);
             const charts = screen.getAllByTestId("bar-chart");
-            expect(after(charts[charts.length - 1], optimizeButton())).toBe(true);
-            expect(after(slider("Maximum group size"), optimizeButton())).toBe(true);
+            expect(screen.getAllByText("Number of groups")).toHaveLength(1);
+            expect(after(charts[charts.length - 1], fewest())).toBe(true);
+            expect(after(slider("Maximum group size"), fewest())).toBe(true);
+            expect(fewest().value).toBe("2");
+            expect(most().value).toBe("2");
+            // one slider with a handle at each end
+            expect(fewest().closest(".MuiSlider-root")).toBe(most().closest(".MuiSlider-root"));
+            expect(screen.getByText("Exactly 2 groups")).toBeTruthy();
         });
 
-        it("is off when the cohort has no students", () => {
-            renderDialog(cohortOf([]));
-            expect(optimizeButton().disabled).toBe(true);
-        });
-
-        it("shows \"Comparing groupings\" with a progress bar that fills as the 50 groupings are compared", async () => {
-            renderDialog(cohortOf(mixedStudents()));
-            sixAtMost();
-            fireEvent.click(optimizeButton());
-
-            const bar = await screen.findByRole("progressbar", { name: "Comparing groupings" });
-            expect(screen.getByText("Comparing groupings", { selector: "h6" })).toBeTruthy();
-            expect(screen.getByText(/^\d+ of 50$/)).toBeTruthy();
-
-            // it fills up, and is partway at some point
-            const seen: number[] = [];
-            await waitFor(() => {
-                seen.push(Number(bar.getAttribute("aria-valuenow")));
-                expect(screen.queryByRole("progressbar")).toBeNull();
-            }, FINISHED);
-            expect(seen.some(value => value > 0 && value < 100)).toBe(true);
-            expect(seen.every((value, i) => i === 0 || value >= seen[i - 1])).toBe(true);
-            expect(screen.queryByText("Comparing groupings")).toBeNull();
-            expect(optimizeButton().disabled).toBe(false);
-        });
-
-        it("turns off the settings, Create plan, and Cancel while it compares", async () => {
-            renderDialog(cohortOf(mixedStudents()));
-            fireEvent.click(optimizeButton());
-            await screen.findByRole("progressbar");
-            expect(slider("Minimum overlap").disabled).toBe(true);
-            expect(slider("Minimum group size").disabled).toBe(true);
-            expect(slider("Maximum group size").disabled).toBe(true);
-            expect((screen.getByLabelText("Plan name") as HTMLInputElement).disabled).toBe(true);
-            expect(createButton().disabled).toBe(true);
-            expect((screen.getByRole("button", { name: "Cancel" }) as HTMLButtonElement).disabled).toBe(true);
-            await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull(), FINISHED);
-            expect(createButton().disabled).toBe(false);
-            expect(slider("Maximum group size").disabled).toBe(false);
-        });
-
-        it("keeps the grouping that waitlists the fewest students, and says what it did", async () => {
-            // the first seed tried is 1, which beats the fixed order for these students
-            vi.spyOn(Math, "random").mockReturnValue(1.5 / 1_000_000_000);
-            renderDialog(cohortOf(mixedStudents()));
-            sixAtMost();
-            const before = waitlistTotal();
-            expect(before).toBeGreaterThan(0);
-            fireEvent.click(optimizeButton());
-
-            await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull(), FINISHED);
-            const after = waitlistTotal();
-            expect(after).toBeLessThan(before);
-            expect(screen.getByText(new RegExp(`Found a grouping that waitlists fewer students: from ${before} to ${after}\\.`))).toBeTruthy();
-            // everyone is still counted, and the charts have as many bars as groups
-            expect(total("Students")).toBe(30);
-            expect(barCharts().map(chart => chart.xAxis[0].data.length)).toEqual([total("Groups"), total("Groups")]);
-        });
-
-        it("says so when no other grouping is better, and leaves the numbers as they were", async () => {
-            // twelve students free all weekend: nobody is waitlisted to begin with
+        it("goes from 1 to a third as many groups as there are students", () => {
             renderDialog();
-            fireEvent.click(optimizeButton());
-            await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull(), FINISHED);
-            expect(screen.getByText(/No other grouping waitlisted fewer students than 0\./)).toBeTruthy();
+            expect(fewest().min).toBe("1");
+            expect(fewest().max).toBe("4");
+            expect(most().max).toBe("4");
+        });
+
+        it("goes up to 21 for 63 students and 4 for 10", () => {
+            const some = (count: number) => Array.from({ length: count }, (_, i) => student(`s${String(i).padStart(2, "0")}`, WHOLE_WEEKEND()));
+            const { unmount } = render(<NewPlanDialog cohort={cohortOf(some(63))} open onClose={vi.fn()} />);
+            expect(most().max).toBe("21");
+            unmount();
+            render(<NewPlanDialog cohort={cohortOf(some(10))} open onClose={vi.fn()} />);
+            expect(most().max).toBe("4");
+        });
+
+        it("has no Optimize button or progress bar any more", () => {
+            renderDialog();
+            expect(screen.queryByRole("button", { name: /optimize/i })).toBeNull();
+            expect(screen.queryByText(/Optimize|50 configurations|Comparing groupings/)).toBeNull();
+        });
+
+        it("says the range in words: exactly, up to, or from and to", () => {
+            renderDialog();
+            setSlider("Most groups", 4);
+            expect(screen.getByText("2 to 4 groups")).toBeTruthy();
+            setSlider("Fewest groups", 1);
+            expect(screen.getByText("Up to 4 groups")).toBeTruthy();
+            setSlider("Fewest groups", 4);
+            expect(screen.getByText("Exactly 4 groups")).toBeTruthy();
+            setSlider("Fewest groups", 1);
+            setSlider("Most groups", 1);
+            expect(screen.getByText("Exactly 1 group")).toBeTruthy();
+        });
+
+        it("keeps the fewest from passing the most", () => {
+            renderDialog();
+            setSlider("Fewest groups", 4);
+            expect(Number(fewest().value)).toBeLessThanOrEqual(Number(most().value));
+            setSlider("Most groups", 1);
+            expect(Number(most().value)).toBeGreaterThanOrEqual(Number(fewest().value));
+        });
+
+        it("makes that many groups when the range is one number, spreading the students out when that is more", () => {
+            renderDialog();
+            relaxed();
+            setSlider("Most groups", 4);
+            setSlider("Fewest groups", 4);
+            expect(screen.getByText("Exactly 4 groups")).toBeTruthy();
+            expect(total("Groups")).toBe(4);
+            expect(total("Students")).toBe(12);
+            expect(waitlistTotal()).toBe(0);
+            expect(barCharts().map(chart => chart.xAxis[0].data.length)).toEqual([4, 4]);
+        });
+
+        it("waitlists the students who do not fit when there are fewer groups than it takes", () => {
+            renderDialog();
+            setSlider("Fewest groups", 1);
+            setSlider("Most groups", 1);
+            expect(screen.getByText("Exactly 1 group")).toBeTruthy();
+            expect(total("Groups")).toBe(1);
+            expect(waitlistTotal()).toBe(2);
+        });
+
+        it("uses the fewest groups, within the range, that leave the fewest students on the waitlist", () => {
+            renderDialog();
+            // one group takes 10 of the 12; two take everyone
+            setSlider("Fewest groups", 1);
+            setSlider("Most groups", 4);
+            expect(screen.getByText("Up to 4 groups")).toBeTruthy();
             expect(total("Groups")).toBe(2);
             expect(waitlistTotal()).toBe(0);
         });
 
-        it("never makes the waitlist worse when it is pressed again", async () => {
-            renderDialog(cohortOf(mixedStudents()));
-            sixAtMost();
-            const results: number[] = [waitlistTotal()];
-            for (let i = 0; i < 2; i++) {
-                fireEvent.click(optimizeButton());
-                await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull(), FINISHED);
-                results.push(waitlistTotal());
-            }
-            expect(results[1]).toBeLessThanOrEqual(results[0]);
-            expect(results[2]).toBeLessThanOrEqual(results[1]);
+        it("follows the group sizes until a range is asked for, and keeps it through other settings", () => {
+            renderDialog();
+            // twelve students: from the groups it takes at the largest size to the groups the smallest size can fill
+            expect(fewest().value).toBe("2");
+            expect(most().value).toBe("2");
+            relaxed();
+            expect(fewest().value).toBe("2");
+            expect(most().value).toBe("4");
+            setSlider("Maximum group size", 4);
+            expect(fewest().value).toBe("3");
+            expect(most().value).toBe("4");
+            expect(total("Groups")).toBe(3);
+
+            setSlider("Most groups", 4);
+            setSlider("Fewest groups", 4);
+            setSlider("Minimum overlap", 1);
+            setSlider("Minimum group size", 3);
+            expect(fewest().value).toBe("4");
+            expect(most().value).toBe("4");
+            expect(total("Groups")).toBe(4);
+
+            // a different largest size takes a different number of groups
+            setSlider("Maximum group size", 6);
+            expect(fewest().value).toBe("2");
+            expect(most().value).toBe("4");
+            expect(total("Groups")).toBe(2);
         });
 
-        it("creates the plan with the arrangement that the preview shows", async () => {
-            vi.spyOn(Math, "random").mockReturnValue(1.5 / 1_000_000_000);
-            const students = mixedStudents();
-            const cohort = cohortOf(students);
-            renderDialog(cohort);
-            sixAtMost();
-            fireEvent.click(optimizeButton());
-            await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull(), FINISHED);
-            const previewed = waitlistTotal();
+        it("is off when the cohort has no students, and while the plan is being made", async () => {
+            const { unmount } = render(<NewPlanDialog cohort={cohortOf([])} open onClose={vi.fn()} />);
+            expect(fewest().disabled).toBe(true);
+            expect(most().disabled).toBe(true);
+            unmount();
 
+            let finish: (plan: { id: string, name: string }) => void = () => { };
+            createPlan.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+            renderDialog();
+            expect(fewest().disabled).toBe(false);
             fireEvent.click(createButton());
-            await waitFor(() => expect(createPlan).toHaveBeenCalled());
-            const options = createPlan.mock.calls[0][1];
-            expect(options).toMatchObject({ minOverlapHours: 0, minGroupSize: 1, maxGroupSize: 6 });
-            expect(typeof options.shuffleSeed).toBe("number");
-
-            // the plan the service builds from these options has the waitlist the preview showed
-            const placements = students.map(s => ({ plan_id: "p", student_id: s.id, anchor: false, priority: 0, student: s }) as Placement);
-            const built = generatePlan(placements, { maxGroupSize: options.maxGroupSize, minOverlapHours: options.minOverlapHours, minGroupSize: options.minGroupSize, shuffleSeed: options.shuffleSeed });
-            expect(built.placements.filter(p => !p.group_id)).toHaveLength(previewed);
+            await waitFor(() => expect(fewest().disabled).toBe(true));
+            finish({ id: "p", name: "Done" });
+            await waitFor(() => expect(navigate).toHaveBeenCalled());
         });
 
-        it("creates the plan in the fixed order when Optimize was not used", async () => {
+        it("creates the plan with the range it started with when none was asked for", async () => {
             renderDialog();
             fireEvent.click(createButton());
             await waitFor(() => expect(createPlan).toHaveBeenCalled());
-            expect(createPlan.mock.calls[0][1].shuffleSeed).toBeUndefined();
+            expect(createPlan.mock.calls[0][1].groupCountRange).toEqual({ min: 2, max: 2 });
+            expect(createPlan.mock.calls[0][1]).not.toHaveProperty("shuffleSeed");
         });
 
-        it("drops the optimized arrangement and its message when a setting changes", async () => {
-            vi.spyOn(Math, "random").mockReturnValue(1.5 / 1_000_000_000);
-            renderDialog(cohortOf(mixedStudents()));
-            sixAtMost();
-            const fixedWaitlist = waitlistTotal();
-            fireEvent.click(optimizeButton());
-            await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull(), FINISHED);
-            expect(waitlistTotal()).toBeLessThan(fixedWaitlist);
-
-            // back to the fixed order, so the same settings give the fixed order's waitlist again
-            setSlider("Minimum overlap", 0.5);
-            setSlider("Minimum overlap", 0);
-            expect(waitlistTotal()).toBe(fixedWaitlist);
-            expect(screen.queryByText(/Found a grouping/)).toBeNull();
-            expect(screen.queryByText(/No other grouping/)).toBeNull();
-
+        it("hands the range over to the plan it creates", async () => {
+            renderDialog();
+            setSlider("Fewest groups", 2);
+            setSlider("Most groups", 4);
             fireEvent.click(createButton());
             await waitFor(() => expect(createPlan).toHaveBeenCalled());
-            expect(createPlan.mock.calls[0][1].shuffleSeed).toBeUndefined();
+            expect(createPlan.mock.calls[0][1]).toMatchObject({ minOverlapHours: 2, minGroupSize: 6, maxGroupSize: 10, groupCountRange: { min: 2, max: 4 } });
         });
 
-        it("starts again from the fixed order when the window is opened again", async () => {
-            vi.spyOn(Math, "random").mockReturnValue(1.5 / 1_000_000_000);
-            const cohort = cohortOf(mixedStudents());
+        it("starts again from the usual range when the window is opened again", async () => {
+            const cohort = cohortOf(twelveFree());
             const { rerender } = render(<NewPlanDialog cohort={cohort} open onClose={vi.fn()} />);
-            sixAtMost();
-            fireEvent.click(optimizeButton());
-            await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull(), FINISHED);
-            expect(screen.getByText(/Found a grouping/)).toBeTruthy();
-
+            setSlider("Most groups", 4);
             rerender(<NewPlanDialog cohort={cohort} open={false} onClose={vi.fn()} />);
-            await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), FINISHED);
+            await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), { timeout: 5000 });
             rerender(<NewPlanDialog cohort={cohort} open onClose={vi.fn()} />);
-            expect(screen.queryByText(/Found a grouping/)).toBeNull();
-            expect(slider("Maximum group size").value).toBe("10");
-            fireEvent.click(createButton());
-            await waitFor(() => expect(createPlan).toHaveBeenCalled());
-            expect(createPlan.mock.calls[0][1].shuffleSeed).toBeUndefined();
+            expect(fewest().value).toBe("2");
+            expect(most().value).toBe("2");
         });
     });
 });

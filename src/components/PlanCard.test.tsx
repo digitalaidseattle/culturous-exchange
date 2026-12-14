@@ -88,7 +88,7 @@ describe("PlanCard plan settings", () => {
         fireEvent.click(screen.getByRole("button", { name: /plan settings/i }));
         fireEvent.click(screen.getByRole("button", { name: "Submit settings" }));
         await waitFor(() => expect(notifications.success).toHaveBeenCalledWith("Plan Plan 1 updated successfully"));
-        expect(applyPlanSettings).toHaveBeenCalledWith(PLAN, { minOverlapHours: 1, minGroupSize: 2, maxGroupSize: 7 });
+        expect(applyPlanSettings).toHaveBeenCalledWith(PLAN, { minOverlapHours: 1, minGroupSize: 2, maxGroupSize: 7 }, expect.any(Function));
         expect(isDialogOpen()).toBe(false);
         expect(setRefresh).toHaveBeenCalledWith(4);
     });

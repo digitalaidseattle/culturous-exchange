@@ -2,20 +2,20 @@
  *  PlanGenerationControls.tsx
  *
  *  What the Create New Plan window and the plan settings window share: the sliders for the settings
- *  that decide how students are grouped (the least shared time, and the range of group sizes) and
- *  the Optimize button. The state and the work, including the preview of the groups the settings
- *  would make, are in `useGenerationControls`. `GenerationSliders` draws the sliders,
- *  with the progress of Optimize in place of the help text while it runs. Each window places Optimize
- *  where it likes: `OptimizeButton`.
+ *  that decide how students are grouped (the least shared time, the range of group sizes and the
+ *  range of the number of groups). The state, including the preview of the groups the settings would make, is
+ *  in `useGenerationControls`; `GenerationSliders` draws the sliders.
  *
  *  @copyright 2026 Digital Aid Seattle
  *
  */
-import { ThunderboltOutlined } from "@ant-design/icons";
-import { Box, Button, LinearProgress, Slider, Stack, Typography } from "@mui/material";
+import { Box, Slider, Stack, Typography } from "@mui/material";
 import { UI_STRINGS } from "../constants";
 import { formatNumber } from "../services/plan/planStats";
-import { GenerationControls, groupSizeText, LARGEST_GROUP_SIZE, MAX_MIN_OVERLAP_HOURS, optimizeSentence, SMALLEST_GROUP_SIZE } from "./useGenerationControls";
+import { GenerationControls, groupCountText, groupSizeText, LARGEST_GROUP_SIZE, MAX_MIN_OVERLAP_HOURS, SMALLEST_GROUP_SIZE } from "./useGenerationControls";
+
+/** Sliders with more steps than this have no mark at each step, which would run together. */
+const MOST_MARKS = 20;
 
 /** A slider with its name and current value above it. A list of values makes a slider with a thumb for each. */
 const Setting: React.FC<{
@@ -40,33 +40,17 @@ const Setting: React.FC<{
             min={min}
             max={max}
             step={step}
-            marks
+            marks={max - min <= MOST_MARKS}
             disableSwap
             disabled={disabled}
             onChange={(_event, newValue) => onChange(newValue)} />
     </Box>
 );
 
-export const OptimizeButton: React.FC<{ controls: GenerationControls, disabled?: boolean, size?: 'small' | 'medium', variant?: 'outlined' | 'text' }> =
-    ({ controls, disabled, size = 'small', variant = 'outlined' }) => (
-        <Button
-            variant={variant}
-            size={size}
-            startIcon={<ThunderboltOutlined />}
-            disabled={disabled || controls.optimizing || controls.studentCount === 0}
-            onClick={controls.optimize}
-            sx={{ flexShrink: 0 }}>
-            {UI_STRINGS.OPTIMIZE}
-        </Button>
-    );
-
-/**
- * The two sliders, with the help text under them, or the progress of Optimize while it runs. When
- * `inlineOptimize` the Optimize button is beside the help text; otherwise the window has it elsewhere.
- */
-export const GenerationSliders: React.FC<{ controls: GenerationControls, disabled: boolean, inlineOptimize?: boolean }> =
-    ({ controls, disabled, inlineOptimize }) => {
-        const { minOverlapHours, minGroupSize, maxGroupSize, progress, optimizeResult } = controls;
+/** The sliders, with the help text under them. */
+export const GenerationSliders: React.FC<{ controls: GenerationControls, disabled: boolean }> =
+    ({ controls, disabled }) => {
+        const { minOverlapHours, minGroupSize, maxGroupSize, groupCountRange: groupCountValue, maxGroupCount } = controls;
         return (
             <Box>
                 <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', columnGap: 4, rowGap: 1 }}>
@@ -95,28 +79,23 @@ export const GenerationSliders: React.FC<{ controls: GenerationControls, disable
                             const [least, most] = value as number[];
                             controls.setGroupSizeRange(least, most);
                         }} />
+                    <Setting
+                        label={UI_STRINGS.GROUP_COUNT_LABEL}
+                        valueText={groupCountText(groupCountValue.min, groupCountValue.max)}
+                        sliderLabels={[UI_STRINGS.MIN_GROUP_COUNT_LABEL, UI_STRINGS.MAX_GROUP_COUNT_LABEL]}
+                        value={[groupCountValue.min, groupCountValue.max]}
+                        min={1}
+                        max={maxGroupCount}
+                        step={1}
+                        disabled={disabled || maxGroupCount === 1}
+                        onChange={(value) => {
+                            const [fewest, most] = value as number[];
+                            controls.setGroupCountRange(fewest, most);
+                        }} />
                 </Box>
-                {progress
-                    ? (
-                        <Box sx={{ marginTop: 1 }}>
-                            <Stack direction="row" justifyContent="space-between" alignItems="baseline" gap={1}>
-                                <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>{UI_STRINGS.COMPARING_GROUPINGS}</Typography>
-                                <Typography variant="body2">{progress.compared} {UI_STRINGS.COMPARED_OF} {progress.total}</Typography>
-                            </Stack>
-                            <LinearProgress
-                                aria-label={UI_STRINGS.COMPARING_GROUPINGS}
-                                variant="determinate"
-                                value={progress.total === 0 ? 100 : 100 * progress.compared / progress.total}
-                                sx={{ marginTop: 0.5, height: 6, borderRadius: 3 }} />
-                        </Box>)
-                    : (
-                        <Stack direction="row" justifyContent="space-between" alignItems="center" gap={2} sx={{ marginTop: 1 }}>
-                            <Typography variant="caption" color="text.secondary">
-                                {UI_STRINGS.NEW_PLAN_HELP}
-                                {optimizeResult && ` ${optimizeSentence(optimizeResult)}`}
-                            </Typography>
-                            {inlineOptimize && <OptimizeButton controls={controls} disabled={disabled} />}
-                        </Stack>)}
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', marginTop: 1 }}>
+                    {UI_STRINGS.NEW_PLAN_HELP}
+                </Typography>
             </Box>
         );
     };

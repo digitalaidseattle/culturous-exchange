@@ -58,9 +58,28 @@ describe("CECohortService.createPlan", () => {
         expect(nameUsed()).toBe("Spring groups");
     });
 
-    it("passes the group size and the shuffle seed on", async () => {
-        await CECohortService.getInstance().createPlan(cohortWith(), { maxGroupSize: 7, shuffleSeed: 5, minGroupSize: 3, minOverlapHours: 1 });
+    it("passes the group size and the range of the number of groups on", async () => {
+        await CECohortService.getInstance().createPlan(cohortWith(), { maxGroupSize: 7, groupCountRange: { min: 3, max: 5 }, minGroupSize: 3, minOverlapHours: 1 });
         expect(create.mock.calls[0][1].group_size).toBe(7);
-        expect(run.mock.calls[0][1]).toEqual({ minOverlapHours: 1, minGroupSize: 3, shuffleSeed: 5 });
+        expect(run.mock.calls[0][1]).toEqual({ minOverlapHours: 1, minGroupSize: 3, groupCountRange: { min: 3, max: 5 } });
+    });
+
+    it("reports the plan being made, and hands the listener on to the grouping", async () => {
+        const reports: { step: string, done: number, total: number }[] = [];
+        const listener = (progress: { step: string, done: number, total: number }) => reports.push({ ...progress });
+        await CECohortService.getInstance().createPlan(cohortWith(), {}, listener as never);
+        expect(reports).toEqual([
+            { step: "preparing", done: 0, total: 2 },
+            { step: "preparing", done: 1, total: 2 },
+            { step: "preparing", done: 2, total: 2 }
+        ]);
+        expect(run.mock.calls[0][2]).toBe(listener);
+    });
+
+    it("saves the plan only once, as the grouping saves it", async () => {
+        const result = await CECohortService.getInstance().createPlan(cohortWith());
+        expect(run).toHaveBeenCalledTimes(1);
+        expect(save).not.toHaveBeenCalled();
+        expect(result).toEqual({ id: "new", name: "made" });
     });
 });
