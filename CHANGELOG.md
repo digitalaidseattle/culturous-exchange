@@ -7,7 +7,7 @@ steps taken to get there.
 
 - **Starting point:** the `dev` branch on 2026-10-27 (commit `35ce46d`)
 - **Working branch:** `aidan/onboarding`
-- **Last updated:** 2026-11-17
+- **Last updated:** 2026-12-12
 - **Design reference:** the "Culturous Exchange" Figma file (home page frame, shared as a screenshot)
 
 ---
@@ -60,6 +60,7 @@ This section grows as decisions are made. Each numbered change below adds a line
 | 11 | Home page lists the current cohort once; the cohort page gets charts of its students, with a globe for countries | Built and checked locally, pull requests open | 2026-11-17 |
 | 12 | MUI charts only: the globe and the dot plots are replaced with MUI X Charts (branch `aidan/onboarding-mui-only`) | Built and checked locally, not pushed | 2026-11-17 |
 | 13 | Each cohort card on the home page shows the same facts and charts as the cohort's page | Built and checked locally, not pushed | 2026-11-17 |
+| 14 | The team's December work (the `dev` branch, including the new Country Balanced method) brought in | Merged locally, not yet pushed | 2026-12-12 |
 
 ---
 
@@ -550,3 +551,16 @@ This branch swaps every chart over to one library, MUI X Charts, the one the mai
 - **The two bar charts on a plan card sit side by side from 960 pixels.** Where the plan summary (the totals and the charts) has 960 pixels or more, the Time Overlap per Group chart and the Students & Countries per Group chart share the width evenly in a row; narrower, as in the Create New Plan and Plan settings windows, they are one above the other. Side by side, the two charts end at the same baseline: the Time Overlap chart, which has no key, grows to be as tall as the other is with its key, so there is no empty strip under it. Stacked, each keeps its own height.
 - **A plan's card has a Plan settings button,** between Edit Students and Open Plan. It opens the same Plan settings window as on the plan page, over the cohort page, so a plan's size limits, least shared time and generation method can be changed, previewed with Optimize Waitlist, and applied with Update Plan without opening the plan. Updating regroups the plan's students and saves it, then the cohort page shows the new numbers and charts; a failure is reported and leaves the window open. The button does not open the plan, as the rest of the card does. The update itself is shared with the plan page (`planSettings.ts`), so both do exactly the same.
 - **The bars of the age chart are rounded,** like the bars of the group charts on a plan card.
+
+### 14. The team's December work brought in, with the Country Balanced method
+
+**What you will notice:**
+
+- **Generation method has a new choice, Country Balanced,** from the maintainers' CEMT-365. It puts a student in a group that has no one from their country yet, and when every group has someone from there it picks the smaller group. It is the method a new plan starts with (before, Most Availability), in the Create New Plan window, the Create Cohort window and Plan settings. A group with no students yet is still filled first, whatever the method, and the other four methods work as before. A plan saved with a method this version does not know starts from Country Balanced.
+- The rest of the maintainers' work comes with it: students have a first and a last name, a student can be added to a cohort, removing students from a cohort says so, labels were improved, and the packages the site is built on were upgraded (React 19 and newer chart, table and date components).
+- **Where the maintainers' design and ours overlap, ours is kept:** the cohort page and the cohort cards on the home page still show the facts and charts built in Changes 11 to 13, not the separate Cohorts page cards the maintainers changed (that page no longer exists here).
+
+**Technical notes:**
+
+- `OptimizationStyle` (in `api/types.ts`) is now the type of the generation method everywhere it is passed around (`GenerationSettings`, `GenerationChoice`, the controls). The new method is in `planGeneration.ts` (`bestGroup`), so the preview, Optimize Waitlist and the saved plan all use it; the maintainers' copy in `planGenerator.ts` was dropped along with the old grouping code it sat in. `DEFAULT_OPTIMIZATION_STYLE` and the fallback in `generatePlan` are `OptimizationStyle.Country`.
+- The test setup (`vitest.setup.ts`) uses the maintainers' stub of the Supabase package plus our chart stubs; `src/api/Configuration.ts` and `SupabaseDao.ts` no longer exist. A jsdom upgrade writes `minmax(0px, 1fr)` where it used to write `minmax(0, 1fr)`, so one test accepts both. New tests cover the Country method (`planGeneration.test.ts`).

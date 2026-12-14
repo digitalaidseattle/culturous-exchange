@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { Group, Placement, Student, TimeWindow } from "../../api/types";
+import { Group, OptimizationStyle, Placement, Student, TimeWindow } from "../../api/types";
 import { CETimeWindowService, DEFAULT_TIMEZONE } from "../time/ceTimeWindowService";
 import { ARRANGEMENTS_TO_COMPARE, generatePlan, optimizeGrouping } from "./planGeneration";
 
@@ -304,13 +304,13 @@ describe("generatePlan", () => {
             placementFor("a3", [window(0, "10", "12")])
         ];
 
-        it("by default joins the group with the most shared time, starting a new group when that is more", () => {
-            const { groups } = generatePlan(trio(), { maxGroupSize: 2 });
+        it("'largest first' joins the group with the most shared time, starting a new group when that is more", () => {
+            const { groups } = generatePlan(trio(), { maxGroupSize: 2, optimizationStyle: OptimizationStyle.LargestFirst });
             expect(groups.map(ids).sort()).toEqual([["a1", "a3"], ["a2"]]);
         });
 
         it("uses a group with no students yet first, whatever the style", () => {
-            const { groups } = generatePlan(trio(), { maxGroupSize: 2, optimizationStyle: "smallest_first" });
+            const { groups } = generatePlan(trio(), { maxGroupSize: 2, optimizationStyle: OptimizationStyle.SmallestFirst });
             expect(groups.map(ids).sort()).toEqual([["a1", "a3"], ["a2"]]);
         });
 
@@ -324,23 +324,42 @@ describe("generatePlan", () => {
         ];
 
         it("once every group has someone, 'largest first' keeps joining the group with the most shared time", () => {
-            const { groups } = generatePlan(saturday(), { maxGroupSize: 3, optimizationStyle: "largest_first" });
+            const { groups } = generatePlan(saturday(), { maxGroupSize: 3, optimizationStyle: OptimizationStyle.LargestFirst });
             expect(groups.map(ids).sort()).toEqual([["a1", "a3", "a4"], ["a2"]]);
         });
 
         it("once every group has someone, 'smallest first' joins the group with the least shared time", () => {
-            const { groups } = generatePlan(saturday(), { maxGroupSize: 3, optimizationStyle: "smallest_first" });
+            const { groups } = generatePlan(saturday(), { maxGroupSize: 3, optimizationStyle: OptimizationStyle.SmallestFirst });
             expect(groups.map(ids).sort()).toEqual([["a1"], ["a2", "a3", "a4"]]);
         });
 
+        // the same Saturday, but a1 and a3 are from Kenya, and a2 and a4 from Peru
+        const saturdayByCountry = () => [
+            placementFor("a1", [window(1, "08", "14")], { country: "Kenya" }),
+            placementFor("a2", [window(1, "08", "14")], { country: "Peru" }),
+            placementFor("a3", [window(1, "08", "14")], { country: "kenya" }),
+            placementFor("a4", [window(1, "08", "14")], { country: "Peru" })
+        ];
+
+        it("'country' keeps students from one country apart, then fills the smaller group", () => {
+            const { groups } = generatePlan(saturdayByCountry(), { maxGroupSize: 3, optimizationStyle: OptimizationStyle.Country });
+            expect(groups.map(ids).sort()).toEqual([["a1", "a4"], ["a2", "a3"]]);
+        });
+
+        it("'country' is the style when none is given, and 'largest first' would have grouped the same students by their order", () => {
+            expect(generatePlan(saturdayByCountry(), { maxGroupSize: 3 }).groups.map(ids).sort()).toEqual([["a1", "a4"], ["a2", "a3"]]);
+            expect(generatePlan(saturdayByCountry(), { maxGroupSize: 3, optimizationStyle: OptimizationStyle.LargestFirst }).groups.map(ids).sort())
+                .not.toEqual([["a1", "a4"], ["a2", "a3"]]);
+        });
+
         it("'balanced' fills the smallest group, even where another has more shared time", () => {
-            const { groups } = generatePlan(saturday(), { maxGroupSize: 3, optimizationStyle: "balanced" });
+            const { groups } = generatePlan(saturday(), { maxGroupSize: 3, optimizationStyle: OptimizationStyle.Balanced });
             expect(groups.map(ids).sort()).toEqual([["a1", "a3"], ["a2", "a4"]]);
         });
 
         it("'random' gives the same groups for the same shuffle seed, and puts everyone somewhere or on the waitlist", () => {
-            const first = generatePlan(mixedStudents(), { maxGroupSize: 6, optimizationStyle: "random", shuffleSeed: 7 });
-            const again = generatePlan(mixedStudents(), { maxGroupSize: 6, optimizationStyle: "random", shuffleSeed: 7 });
+            const first = generatePlan(mixedStudents(), { maxGroupSize: 6, optimizationStyle: OptimizationStyle.Random, shuffleSeed: 7 });
+            const again = generatePlan(mixedStudents(), { maxGroupSize: 6, optimizationStyle: OptimizationStyle.Random, shuffleSeed: 7 });
             expect(first.groups.map(ids)).toEqual(again.groups.map(ids));
             expect(first.groups.flatMap(ids).length + waitlisted(first.placements).length).toBe(30);
         });

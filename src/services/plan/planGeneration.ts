@@ -14,7 +14,9 @@
  *     group that is not full and shares enough time with them. Joining narrows
  *     the group's shared time down to the time everyone in it has. Of the groups
  *     a student could join, the one with the most shared time wins (or the least,
- *     for "smallest first"); a tie goes to the emptier group.
+ *     for "smallest first"); a tie goes to the emptier group. "Country balanced",
+ *     the default, instead prefers a group with no student from the same country,
+ *     and then the smaller group.
  *  3. A student who fits no group goes on the waitlist.
  *  4. If groups must have a minimum size, take the smallest group that is too
  *     small, break it up, and try to place its students in the other groups.
@@ -35,7 +37,7 @@
 import { v4 as uuid } from 'uuid';
 
 import { Identifier } from '@digitalaidseattle/core';
-import { Group, Placement, TimeWindow } from '../../api/types';
+import { Group, OptimizationStyle, Placement, TimeWindow } from '../../api/types';
 import { MAX_GROUP_SIZE } from '../../constants';
 import { CEGroupService } from '../group/ceGroupService';
 import { CETimeWindowService } from '../time/ceTimeWindowService';
@@ -48,10 +50,10 @@ export type GenerationSettings = {
     /** the least shared time, in hours, a student may leave a group with; 0 means any shared time */
     minOverlapHours?: number;
     /**
-     * How a student is placed when more than one group fits (see OPTIMIZATION_STYLES): 'largest_first' (the default),
-     * 'smallest_first', 'balanced' or 'random'. A group with no students yet is always used first.
+     * How a student is placed when more than one group fits (see OPTIMIZATION_STYLES): 'country' (the default),
+     * 'largest_first', 'smallest_first', 'balanced' or 'random'. A group with no students yet is always used first.
      */
-    optimizationStyle?: string;
+    optimizationStyle?: OptimizationStyle;
     /** place students in the order this seed shuffles them into, anchors first; nothing means the fixed order */
     shuffleSeed?: number;
 };
@@ -105,14 +107,21 @@ function bestGroup(groups: Group[], placement: Placement, settings: ResolvedSett
     if (empty) {
         return empty;
     }
-    if (settings.optimizationStyle === 'random') {
+    if (settings.optimizationStyle === OptimizationStyle.Random) {
         return candidates[Math.floor(settings.random() * candidates.length)];
+    }
+    if (settings.optimizationStyle === OptimizationStyle.Country) {
+        // favor a group with no student from the student's country, then the smaller group
+        const country = (placement.student?.country ?? '').toLowerCase();
+        const hasCountry = (candidate: Candidate) =>
+            (candidate.group.placements ?? []).some(other => (other.student?.country ?? '').toLowerCase() === country);
+        return candidates.sort((a, b) => Number(hasCountry(a)) - Number(hasCountry(b)) || size(a) - size(b))[0];
     }
     return candidates.sort((a, b) => {
         // 'balanced' fills the smallest group; the others rank by shared time, the most ('largest_first') or the least ('smallest_first')
-        const spread = settings.optimizationStyle === 'balanced'
+        const spread = settings.optimizationStyle === OptimizationStyle.Balanced
             ? size(a) - size(b)
-            : settings.optimizationStyle === 'smallest_first'
+            : settings.optimizationStyle === OptimizationStyle.SmallestFirst
                 ? a.duration - b.duration
                 : b.duration - a.duration;
         // on a tie, fill the emptier group first
@@ -176,7 +185,7 @@ export function generatePlan(placements: Placement[], options: GenerationSetting
         // a minimum above the maximum could never be met
         minGroupSize: Math.min(Math.max(1, options.minGroupSize ?? 1), maxGroupSize),
         minOverlapHours: Math.max(0, options.minOverlapHours ?? 0),
-        optimizationStyle: options.optimizationStyle ?? 'largest_first',
+        optimizationStyle: options.optimizationStyle ?? OptimizationStyle.Country,
         random: randomFrom((options.shuffleSeed ?? 0) ^ 0x5bd1e995)
     };
 

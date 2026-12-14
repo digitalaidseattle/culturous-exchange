@@ -9,7 +9,7 @@
  */
 import { useNotifications } from "@digitalaidseattle/core";
 import { useMemo, useState } from "react";
-import { Placement, Plan } from "../api/types";
+import { OptimizationStyle, Placement, Plan } from "../api/types";
 import { MAX_GROUP_SIZE, UI_STRINGS } from "../constants";
 import { ARRANGEMENTS_TO_COMPARE, generatePlan, GenerationSettings, optimizeGrouping, OptimizeProgress } from "../services/plan/planGeneration";
 import { PlanStats, planStats } from "../services/plan/planStats";
@@ -26,7 +26,7 @@ const COMPARISON_PAUSE_MS = 15;
 const pause = () => new Promise<void>(resolve => setTimeout(resolve, COMPARISON_PAUSE_MS));
 
 /** The placement style a plan has until another is chosen. */
-export const DEFAULT_OPTIMIZATION_STYLE = 'largest_first';
+export const DEFAULT_OPTIMIZATION_STYLE = OptimizationStyle.Country;
 
 export const GENERATION_DEFAULTS = { minOverlapHours: 0, minGroupSize: SMALLEST_GROUP_SIZE, maxGroupSize: MAX_GROUP_SIZE };
 
@@ -36,12 +36,12 @@ export type GenerationChoice = {
     minGroupSize: number,
     maxGroupSize: number,
     /** how students are placed when more than one group fits; see OPTIMIZATION_STYLES */
-    optimizationStyle?: string,
+    optimizationStyle?: OptimizationStyle,
     shuffleSeed?: number
 };
 
 export type GenerationControls = Omit<GenerationChoice, 'optimizationStyle'> & {
-    optimizationStyle: string,
+    optimizationStyle: OptimizationStyle,
     /** what the grouping would look like; or, until a setting is changed or Optimize is run, the stats given as the current ones */
     stats: PlanStats,
     /** whether `stats` are still the current ones */
@@ -54,7 +54,7 @@ export type GenerationControls = Omit<GenerationChoice, 'optimizationStyle'> & {
     optimizing: boolean,
     setMinOverlapHours: (hours: number) => void,
     setGroupSizeRange: (min: number, max: number) => void,
-    setOptimizationStyle: (style: string) => void,
+    setOptimizationStyle: (style: OptimizationStyle) => void,
     optimize: () => Promise<void>
 };
 
@@ -71,7 +71,7 @@ export function useGenerationControls(
     const [minOverlapHours, setMinOverlapHours] = useState<number>(initial.minOverlapHours ?? GENERATION_DEFAULTS.minOverlapHours);
     const [minGroupSize, setMinGroupSize] = useState<number>(initial.minGroupSize ?? GENERATION_DEFAULTS.minGroupSize);
     const [maxGroupSize, setMaxGroupSize] = useState<number>(initial.maxGroupSize ?? GENERATION_DEFAULTS.maxGroupSize);
-    const [optimizationStyle, setOptimizationStyle] = useState<string>(initial.optimizationStyle ?? DEFAULT_OPTIMIZATION_STYLE);
+    const [optimizationStyle, setOptimizationStyle] = useState<OptimizationStyle>(initial.optimizationStyle ?? DEFAULT_OPTIMIZATION_STYLE);
     // the shuffled order Optimize chose, and how much it helped; both go back to nothing when a setting changes
     const [shuffleSeed, setShuffleSeed] = useState<number | undefined>(undefined);
     const [optimizeResult, setOptimizeResult] = useState<{ before: number, after: number } | null>(null);
