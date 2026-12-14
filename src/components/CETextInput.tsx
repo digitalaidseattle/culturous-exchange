@@ -19,6 +19,8 @@ interface CETextInputProps {
   handleFieldChange: (event: any) => void;
   isError?: boolean;
   errorText?: string;
+  /** puts the cursor in this field when the form opens; only one field of a form should */
+  autoFocus?: boolean;
 }
 
 export const CETextInput: React.FC<CETextInputProps> = ({ 
@@ -29,13 +31,14 @@ export const CETextInput: React.FC<CETextInputProps> = ({
   type, 
   handleFieldChange,
   isError,
-  errorText
+  errorText,
+  autoFocus = false
 }) => {
   return (
     <FormControl key={name} fullWidth>
-      <FormLabel required={required}>{label}</FormLabel>
+      <FormLabel required={required} htmlFor={name}>{label}</FormLabel>
       <TextField
-        autoFocus
+        autoFocus={autoFocus}
         required={required}
         margin="dense"
         id={name}

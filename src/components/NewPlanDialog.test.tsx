@@ -10,12 +10,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const notifications = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 const navigate = vi.hoisted(() => vi.fn());
 const createPlan = vi.hoisted(() => vi.fn());
+const setRefresh = vi.hoisted(() => vi.fn());
 
 // the notification helper comes from the shared library, and creating a plan writes to the database; stand in for them
 vi.mock("@digitalaidseattle/core", async () => {
     const React = await import("react");
     return {
-        RefreshContext: React.createContext({ refresh: 0, setRefresh: vi.fn() }),
+        RefreshContext: React.createContext({ refresh: 0, setRefresh }),
         useNotifications: () => notifications
     };
 });
@@ -386,7 +387,7 @@ describe("NewPlanDialog", () => {
             expect(navigate).not.toHaveBeenCalled();
         });
 
-        it("creates the plan with the name and settings, then goes to it", async () => {
+        it("creates the plan with the name and settings, and takes the user to the cohort's plans", async () => {
             const cohort = cohortOf(twelveFree());
             const { onClose } = renderDialog(cohort);
             fireEvent.change(screen.getByLabelText("Plan name"), { target: { value: "Spring Groups" } });
@@ -395,10 +396,12 @@ describe("NewPlanDialog", () => {
             setSlider("Maximum group size", 8);
             fireEvent.click(createButton());
 
-            await waitFor(() => expect(navigate).toHaveBeenCalledWith("/plan/new-plan"));
+            await waitFor(() => expect(notifications.success).toHaveBeenCalledWith("Plan My Plan created."));
+            expect(navigate).toHaveBeenCalledWith("/cohort/cohort?tab=0");
             expect(createPlan).toHaveBeenCalledWith(cohort, { name: "Spring Groups", minOverlapHours: 1.5, minGroupSize: 4, maxGroupSize: 8, groupCountRange: { min: 2, max: 3 } }, expect.any(Function));
             expect(onClose).toHaveBeenCalled();
-            expect(notifications.success).toHaveBeenCalledWith("Plan My Plan created.");
+            // the cohort page is told to read its plans again, to show the new one
+            expect(setRefresh).toHaveBeenCalled();
         });
 
         it("creates the plan with the default settings when nothing was changed", async () => {
@@ -427,30 +430,44 @@ describe("NewPlanDialog", () => {
             fireEvent.click(createButton());
         });
 
-        it("cannot be pressed twice while the plan is being made", async () => {
+        it("closes the window and goes to the cohort's plans at once, while the plan is still being made", async () => {
             let finish: (plan: unknown) => void = () => { };
             createPlan.mockReturnValue(new Promise(resolve => { finish = resolve; }));
-            renderDialog();
+            const { onClose } = renderDialog();
             fireEvent.click(createButton());
-            await waitFor(() => expect(createButton().textContent).toBe("Creating..."));
-            expect(createButton().disabled).toBe(true);
-            expect((screen.getByRole("button", { name: "Cancel" }) as HTMLButtonElement).disabled).toBe(true);
-            expect((screen.getByLabelText("Plan name") as HTMLInputElement).disabled).toBe(true);
-            fireEvent.click(createButton());
+            // the plan is not made yet, and the user has already left
             expect(createPlan).toHaveBeenCalledTimes(1);
+            expect(onClose).toHaveBeenCalledTimes(1);
+            expect(navigate).toHaveBeenCalledWith("/cohort/cohort?tab=0");
+            expect(notifications.success).not.toHaveBeenCalled();
+            expect(setRefresh).not.toHaveBeenCalled();
+
             finish({ id: "p", name: "Done" });
-            await waitFor(() => expect(navigate).toHaveBeenCalledWith("/plan/p"));
+            await waitFor(() => expect(notifications.success).toHaveBeenCalledWith("Plan Done created."));
+            expect(setRefresh).toHaveBeenCalledTimes(1);
+            // and it is not taken to the new plan itself
+            expect(navigate).toHaveBeenCalledTimes(1);
         });
 
-        it("reports a failure and stays open, ready to try again", async () => {
+        it("cannot be pressed twice while the window is leaving", async () => {
+            createPlan.mockReturnValue(new Promise(() => { }));
+            renderDialog();
+            fireEvent.click(createButton());
+            await waitFor(() => expect(createButton().disabled).toBe(true));
+            fireEvent.click(createButton());
+            expect(createPlan).toHaveBeenCalledTimes(1);
+        });
+
+        it("reports a failure, after the user has already gone to the cohort's plans", async () => {
             createPlan.mockRejectedValue(new Error("offline"));
             const { onClose } = renderDialog();
             fireEvent.click(createButton());
             await waitFor(() => expect(notifications.error).toHaveBeenCalledWith("Could not create plan. offline"));
-            expect(navigate).not.toHaveBeenCalled();
-            expect(onClose).not.toHaveBeenCalled();
-            await waitFor(() => expect(createButton().disabled).toBe(false));
-            expect(createButton().textContent).toBe("Create plan");
+            expect(onClose).toHaveBeenCalledTimes(1);
+            expect(navigate).toHaveBeenCalledWith("/cohort/cohort?tab=0");
+            expect(notifications.success).not.toHaveBeenCalled();
+            // the plans are read again, as a plan may have been started
+            expect(setRefresh).toHaveBeenCalled();
         });
 
         it("shows a progress toast while the plan is made, with what the service reports, and says Done", async () => {
@@ -465,8 +482,10 @@ describe("NewPlanDialog", () => {
             act(() => report({ step: "saving", done: 7, total: 20 }));
             expect(screen.getByText("Saving the groups and students: 7 of 20")).toBeTruthy();
 
+            // the window is gone, and the toast stays
+            expect(navigate).toHaveBeenCalledWith("/cohort/cohort?tab=0");
             act(() => finish({ id: "p", name: "Plan 1" }));
-            await waitFor(() => expect(navigate).toHaveBeenCalledWith("/plan/p"));
+            await waitFor(() => expect(notifications.success).toHaveBeenCalledWith("Plan Plan 1 created."));
             expect(screen.getByText("Done")).toBeTruthy();
         });
 
@@ -615,20 +634,12 @@ describe("NewPlanDialog", () => {
             expect(total("Groups")).toBe(2);
         });
 
-        it("is off when the cohort has no students, and while the plan is being made", async () => {
+        it("is off when the cohort has no students", () => {
             const { unmount } = render(<NewPlanDialog cohort={cohortOf([])} open onClose={vi.fn()} />);
             expect(fewest().disabled).toBe(true);
             expect(most().disabled).toBe(true);
             unmount();
 
-            let finish: (plan: { id: string, name: string }) => void = () => { };
-            createPlan.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
-            renderDialog();
-            expect(fewest().disabled).toBe(false);
-            fireEvent.click(createButton());
-            await waitFor(() => expect(fewest().disabled).toBe(true));
-            finish({ id: "p", name: "Done" });
-            await waitFor(() => expect(navigate).toHaveBeenCalled());
         });
 
         it("creates the plan with the range it started with when none was asked for", async () => {

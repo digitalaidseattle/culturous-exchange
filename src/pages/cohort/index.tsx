@@ -52,6 +52,8 @@ const CohortPage: React.FC = () => {
   const [tabValue, setTabValue] = useState<number>(0);
   const [editingName, setEditingName] = useState<boolean>(false);
   const [newPlanOpen, setNewPlanOpen] = useState<boolean>(false);
+  const studentsRef = useRef<HTMLDivElement>(null);
+  const [scrollRequests, setScrollRequests] = useState<number>(0);
 
   const loadCohort = (clearFirst: boolean) => {
     if (cohortId) {
@@ -93,6 +95,18 @@ const CohortPage: React.FC = () => {
       setTabValue(Number(searchParams.get('tab')));
     }
   }, [searchParams]);
+
+  // Manage students: opens the Students tab and brings it to the top of the screen. The scroll waits for the
+  // tab to be drawn, as the page is not long enough to scroll that far until the students are on it.
+  const showStudents = () => {
+    setTabValue(STUDENTS_TAB);
+    setScrollRequests(count => count + 1);
+  };
+  useEffect(() => {
+    if (scrollRequests > 0) {
+      studentsRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    }
+  }, [scrollRequests]);
 
   const changeTab = (_event: React.SyntheticEvent, newValue: number) => {
     setTabValue(newValue);
@@ -136,7 +150,7 @@ const CohortPage: React.FC = () => {
                     variant="contained"
                     sx={tonalButtonSx}
                     startIcon={<TeamOutlined />}
-                    onClick={() => setTabValue(STUDENTS_TAB)}>
+                    onClick={showStudents}>
                     {UI_STRINGS.MANAGE_STUDENTS}
                   </Button>
                 </Stack>
@@ -160,7 +174,8 @@ const CohortPage: React.FC = () => {
               {activePlans.map(plan => <PlanCard key={plan.id} planId={plan.id!} />)}
             </Stack>
           }
-          <Box>
+          {/* scroll-margin keeps the tabs clear of the app bar when they are scrolled to */}
+          <Box ref={studentsRef} sx={{ scrollMarginTop: { xs: '64px', sm: '72px' } }}>
             <Box sx={{ borderBottom: 1, borderColor: "divider" }}>
               <Tabs
                 value={tabValue}
@@ -177,7 +192,8 @@ const CohortPage: React.FC = () => {
               </Stack>
             </TabPanel>
             <TabPanel value={tabValue} index={1} disableGutters>
-              <Card sx={raisedCardSx}>
+              {/* tall enough for the tabs to scroll up to the top of the screen (see showStudents) before the table has drawn its rows */}
+              <Card sx={{ ...raisedCardSx, minHeight: 'calc(100vh - 140px)' }}>
                 <CardContent>
                   <StudentTable />
                 </CardContent>

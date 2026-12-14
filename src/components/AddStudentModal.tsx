@@ -2,29 +2,26 @@ import {
   Box,
   Button,
   Checkbox,
-  Collapse,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
-  Divider,
   FormControl,
   ListItemText,
   MenuItem,
   OutlinedInput,
-  Radio,
   Select,
   SelectChangeEvent,
-  Stack,
+  Tab,
+  Tabs,
   Typography,
 } from "@mui/material";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { CEProfile, Student } from "../api/types";
 import { UI_STRINGS } from '../constants';
 import { CEStudentService } from "../services/student/CEStudentService";
 import StudentForm from "./StudentForm";
-import { StudentValidationService } from "../services/ValidationService";
-import { useNotifications } from "@digitalaidseattle/core";
+import { validateNewStudent } from "../services/student/newStudentValidation";
 
 
 const AddForm: React.FC<{
@@ -48,11 +45,15 @@ const AddForm: React.FC<{
       <Select
         sx={{ m: 1, width: "100%" }}
         multiple
+        displayEmpty
         value={selectedProfiles}
         onChange={handleChange}
-        input={<OutlinedInput label="Tag" />}
+        inputProps={{ 'aria-label': UI_STRINGS.CHOOSE_STUDENTS }}
+        input={<OutlinedInput />}
         renderValue={(selected) =>
-          selected.map((s_id) => findFacilitator(s_id)!.name).join(", ")
+          selected.length === 0
+            ? <Typography color="text.secondary">{profiles.length === 0 ? UI_STRINGS.NO_UNASSIGNED_STUDENTS : UI_STRINGS.CHOOSE_STUDENTS}</Typography>
+            : selected.map((s_id) => findFacilitator(s_id)!.name).join(", ")
         }
       >
         {profiles.map((prof) => (
@@ -73,63 +74,70 @@ interface Props {
   profiles: CEProfile[];
   isOpen: boolean;
   onClose: () => void;
+  /** adds students who are not in a cohort to this one */
   onSubmit: (profiles: CEProfile[]) => void;
+  /** saves a student typed in by hand and adds them to this cohort; the window stays open, working, until it is done */
+  onCreate?: (student: Student) => Promise<void> | void;
 }
 
+/** A student with nothing typed in yet. */
+const blankStudent = (): Student => ({ ...CEStudentService.getInstance().empty(), first_name: '', last_name: '' });
+
+/**
+ * Adds students to the cohort. It opens on the form for a new student: a first and a last name, and every
+ * other field the students table has (email, country, anchor, age, gender, availability), with the city and
+ * state the time zone is worked out from. A second tab lets the students who are not in a cohort yet be chosen instead.
+ */
 export const AddStudentModal: React.FC<Props> = ({
   title,
   isOpen,
   onClose,
   onSubmit,
+  onCreate,
   profiles,
 }) => {
-  const validationService = StudentValidationService.getInstance();
-  const notifications = useNotifications();
-
-  const [mode, setMode] = useState<'select' | 'add'>('select');
-  const [disabled, setDisabled] = useState<boolean>(true);
+  const [mode, setMode] = useState<'select' | 'add'>('add');
+  const [saving, setSaving] = useState<boolean>(false);
 
   const [selectedProfiles, setSelectedProfiles] = useState<string[]>([]);
-  const [newStudent, setNewStudent] = useState<Student>(CEStudentService.getInstance().empty());
+  const [newStudent, setNewStudent] = useState<Student>(blankStudent());
 
   useEffect(() => {
     if (isOpen) {
-      setMode('select');
+      setMode('add');
       setSelectedProfiles([]);
-      setNewStudent(CEStudentService.getInstance().empty());
-      setDisabled(true);
+      setNewStudent(blankStudent());
+      setSaving(false);
     }
   }, [isOpen]);
 
+  // the student can be added once every field is right, not only the ones that were touched
+  const newStudentErrors = useMemo(() => validateNewStudent(newStudent), [newStudent]);
+  const disabled = saving || (mode === 'add' ? newStudentErrors.length > 0 : selectedProfiles.length === 0);
+
   function handleSelectStudents(result: { selected: string[]; valid: boolean; }): void {
     setSelectedProfiles(result.selected);
-    setDisabled(!result.valid);
   }
 
   function updateStudent(result: { student: Student; valid: boolean; }): void {
     setNewStudent(result.student);
-    setDisabled(!result.valid);
   }
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault(); // prevent form from refreshing the page
+    if (disabled) {
+      return;
+    }
     if (mode === 'select') {
       const profilesToAdd = profiles.filter(prof => selectedProfiles.includes(prof.id as string));
       onSubmit(profilesToAdd);
       setSelectedProfiles([]);
-      return profilesToAdd;
     } else {
-      const errors = validationService.validate(newStudent);
-      if (errors.length > 0) {
-        const errorMessage = errors.map(e => e.message).join('. \n');
-        notifications.error(errorMessage);
-        console.error('Adding student failed:', errors);
-      } else {
-        throw new Error('woot');
-        // const savedStudent = await CEStudentService.getInstance().save(newStudent);
-        // onSubmit([savedStudent]);
-        // setSelectedProfiles([]);
-        // return [savedStudent];
+      setSaving(true);
+      try {
+        await onCreate?.(newStudent);
+      } finally {
+        setSaving(false);
       }
     }
   }
@@ -138,46 +146,43 @@ export const AddStudentModal: React.FC<Props> = ({
     <React.Fragment>
       <Dialog
         open={isOpen}
-        onClose={onClose}
+        // do not close the window while the student is being saved
+        onClose={saving ? undefined : onClose}
         fullWidth={true}
-        maxWidth={'lg'}
+        maxWidth={'md'}
+        aria-labelledby="add-student-title"
       >
-        <DialogTitle><Typography fontWeight={600}>{title}</Typography></DialogTitle>
+        <DialogTitle id="add-student-title"><Typography component="span" fontWeight={600}>{title}</Typography></DialogTitle>
+        {/* the two ways of adding a student, as tabs along the top */}
+        <Tabs
+          value={mode}
+          onChange={(_event, value: 'select' | 'add') => setMode(value)}
+          aria-label={title}
+          sx={{ borderBottom: 1, borderColor: 'divider', paddingX: 2 }}>
+          <Tab value="add" label={UI_STRINGS.ADD_NEW_STUDENT} id="add-student-tab-add" aria-controls="add-student-panel" disabled={saving} />
+          <Tab value="select" label={UI_STRINGS.ADD_EXISTING_STUDENTS} id="add-student-tab-select" aria-controls="add-student-panel" disabled={saving} />
+        </Tabs>
         <DialogContent>
-          <Stack sx={{ display: "flex", flexWrap: "wrap" }}>
-            <Stack direction={'row'} alignItems={'center'}>
-              <Radio value="select" checked={mode === 'select'} onChange={() => setMode('select')} />
-              <Typography>Add students not assigned to a cohort</Typography>
-            </Stack>
-            <Collapse in={mode === 'select'} timeout="auto" unmountOnExit>
-              <AddForm profiles={profiles} onChange={handleSelectStudents} />
-            </Collapse>
-            <Divider>Or</Divider>
-            <Stack direction={'row'} alignItems={'center'}>
-              <Radio value="add" checked={mode === 'add'} onChange={() => setMode('add')} />
-              <Typography>Add a student to the cohort</Typography>
-            </Stack>
-          </Stack>
-          <Collapse in={mode === 'add'} timeout="auto" unmountOnExit>
-            <Box sx={{ m: 2 }}>
-              <StudentForm
+          <Box role="tabpanel" id="add-student-panel" aria-labelledby={`add-student-tab-${mode}`} sx={{ paddingTop: 2, minHeight: 490 }}>
+            {mode === 'add'
+              ? <StudentForm
                 student={newStudent}
                 showCohort={false}
+                splitName
                 onChange={updateStudent} />
-            </Box>
-          </Collapse>
+              : <AddForm profiles={profiles} onChange={handleSelectStudents} />}
+          </Box>
         </DialogContent>
         <DialogActions>
-          <Button onClick={onClose}>{UI_STRINGS.CANCEL}</Button>
+          <Button onClick={onClose} disabled={saving}>{UI_STRINGS.CANCEL}</Button>
           <Button
             type="submit"
             color="primary"
             variant="contained"
             disabled={disabled}
-            onClick={handleSubmit}>{UI_STRINGS.SUBMIT}</Button>
+            onClick={handleSubmit}>{saving ? UI_STRINGS.ADDING_STUDENT : mode === 'add' ? UI_STRINGS.ADD_STUDENT : UI_STRINGS.SUBMIT}</Button>
         </DialogActions>
       </Dialog>
     </React.Fragment >
   );
 };
-

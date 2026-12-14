@@ -28,14 +28,17 @@ import { StudentValidationService } from '../services/ValidationService';
 import { CETimeSlotService, TIME_SLOTS } from '../services/time/ceTimeSlotService';
 import { CETextInput } from './CETextInput';
 import { UI_STRINGS } from '../constants';
+import { joinName, validateNewStudent } from '../services/student/newStudentValidation';
 
 interface Props {
   student: Student;
   showCohort?: boolean,
+  /** ask for a first and a last name instead of one full name; `name` is then made from the two */
+  splitName?: boolean,
   onChange: (result: { student: Student; valid: boolean }) => void;
 }
 
-const StudentForm: React.FC<Props> = ({ student, showCohort = true, onChange }) => {
+const StudentForm: React.FC<Props> = ({ student, showCohort = true, splitName = false, onChange }) => {
   const studentDao = CEStudentDao.getInstance();
   const validationService = StudentValidationService.getInstance();
   const timeSlotService = CETimeSlotService.getInstance();
@@ -59,6 +62,9 @@ const StudentForm: React.FC<Props> = ({ student, showCohort = true, onChange }) 
   const handleFieldChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = event.target;
     const next = { ...updated, [name]: value };
+    if (splitName && (name === 'first_name' || name === 'last_name')) {
+      next.name = joinName(next.first_name, next.last_name);
+    }
     setUpdated(next);
 
     const validationErrors = updateValidationErrors(next, name);
@@ -104,11 +110,15 @@ const StudentForm: React.FC<Props> = ({ student, showCohort = true, onChange }) 
   }
 
   const updateValidationErrors = (student: Student, field?: string): ValidationError[] => {
-    const error = validationService.validate(student, field);
+    // the name is checked as its two parts; a change to either one shows the problems of both
+    const names = ['first_name', 'last_name'];
+    const error = splitName
+      ? validateNewStudent(student).filter(e => !field || (names.includes(field) ? names.includes(e.field!) : e.field === field))
+      : validationService.validate(student, field);
     if (error.length === 0) {
-      return errors.filter(e => e.field !== field)
+      return errors.filter(e => splitName && field && names.includes(field) ? !names.includes(e.field!) : e.field !== field)
     } else {
-      const removeOld = errors.filter(e => e.field !== field)
+      const removeOld = errors.filter(e => splitName && field && names.includes(field) ? !names.includes(e.field!) : e.field !== field)
       return [...removeOld, ...error]
     }
   }
@@ -131,16 +141,41 @@ const StudentForm: React.FC<Props> = ({ student, showCohort = true, onChange }) 
 
   return (
     <Box gap={1.5} display="flex" flexDirection="column">
-      <CETextInput
-        name="name"
-        value={updated.name || ''}
-        label={UI_STRINGS.FULL_NAME}
-        required={true}
-        type="text"
-        handleFieldChange={handleFieldChange}
-        isError={hasFieldError('name')}
-        errorText={getFieldError('name')}
-      />
+      {splitName
+        ? <Box display="flex" gap={1} flexDirection={"row"}>
+          <CETextInput
+            name="first_name"
+            autoFocus
+            value={updated.first_name || ''}
+            label={UI_STRINGS.FIRST_NAME}
+            required={true}
+            type="text"
+            handleFieldChange={handleFieldChange}
+            isError={hasFieldError('first_name')}
+            errorText={getFieldError('first_name')}
+          />
+          <CETextInput
+            name="last_name"
+            value={updated.last_name || ''}
+            label={UI_STRINGS.LAST_NAME}
+            required={true}
+            type="text"
+            handleFieldChange={handleFieldChange}
+            isError={hasFieldError('last_name')}
+            errorText={getFieldError('last_name')}
+          />
+        </Box>
+        : <CETextInput
+          name="name"
+          autoFocus
+          value={updated.name || ''}
+          label={UI_STRINGS.FULL_NAME}
+          required={true}
+          type="text"
+          handleFieldChange={handleFieldChange}
+          isError={hasFieldError('name')}
+          errorText={getFieldError('name')}
+        />}
       <CETextInput
         name="email"
         value={updated.email || ''}

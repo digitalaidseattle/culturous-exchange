@@ -63,19 +63,22 @@ class CEStudentDao extends SupabaseDAO<Student> {
   async findUnenrolled(): Promise<Student[]> {
     try {
       // TODO Scaling this may require using edge function
-      const enrollment_ids = await this.client
+      const enrolled = new Set<string>(await this.client
         .from('enrollment')
         .select('student_id')
         .then((resp: any) => {
-          return resp.data?.map((row: any) => row.student_id)
-        })
+          return (resp.data ?? []).map((row: any) => row.student_id)
+        }))
+      // The enrolled students are left out here, not in the query: a `not in` list of every enrolled student's id
+      // makes the address of the request so long that the server refuses it, once there are a few dozen.
       return this.client
         .from('student')
         .select(DEFAULT_SELECT)
-        .not('id', 'in', `(${enrollment_ids})`)
         .then((resp: any) => {
           if (resp.data) {
-            return resp.data.map((student: any) => this.mapJson(student))
+            return resp.data
+              .filter((student: any) => !enrolled.has(student.id))
+              .map((student: any) => this.mapJson(student))
           }
           else {
             throw new Error('Could not execute query.')

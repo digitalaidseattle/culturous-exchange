@@ -8,13 +8,14 @@
  *  change: the numbers of groups, students and waitlisted students, and the three charts of
  *  group size, countries per group and time overlap per group. The preview is the real grouping
  *  run in memory on the cohort's students, so the plan that "Create plan" makes comes out the
- *  same. Nothing is saved until "Create plan" is pressed, and then the user is taken to the
- *  new plan.
+ *  same. Nothing is saved until "Create plan" is pressed, and then the window closes at once and the
+ *  user is taken to the cohort's plans, where a progress toast follows the plan being made (see
+ *  ProgressToast) and the new plan appears when it is done.
  *
  *  @copyright 2026 Digital Aid Seattle
  *
  */
-import { useNotifications } from "@digitalaidseattle/core";
+import { RefreshContext, useNotifications } from "@digitalaidseattle/core";
 import {
     Box,
     Button,
@@ -26,7 +27,7 @@ import {
     TextField,
     Typography
 } from "@mui/material";
-import { useEffect, useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { Cohort, Placement } from "../api/types";
 import { UI_STRINGS } from "../constants";
@@ -37,15 +38,16 @@ import { useProgressToast } from "./ProgressToast";
 import { useGenerationControls } from "./useGenerationControls";
 import { PlanSummary } from "./PlanSummary";
 
-/**
- * `onClose` is what Cancel does, and what happens once the plan is made. `onBusyChange` tells the window
- * around the panel when it is working, so that it is not closed part way through making the plan.
- */
-export const NewPlanPanel = (props: { cohort: Cohort, onClose: () => void, onBusyChange?: (busy: boolean) => void }) => {
-    const { cohort, onClose, onBusyChange } = props;
+/** The cohort's page, on its plans (the first tab): where Create plan leaves the user. */
+const cohortPlansPath = (cohort: Cohort) => `/cohort/${cohort.id}?tab=0`;
+
+/** `onClose` is what Cancel does, and what happens as soon as Create plan is pressed: the plan is then made with the window gone. */
+export const NewPlanPanel = (props: { cohort: Cohort, onClose: () => void }) => {
+    const { cohort, onClose } = props;
     const navigate = useNavigate();
     const notifications = useNotifications();
     const progressToast = useProgressToast();
+    const { setRefresh } = useContext(RefreshContext);
 
     // the name the user typed, or null until they type one, when the plan is named "Plan N" after the cohort's other plans
     const [typedName, setTypedName] = useState<string | null>(null);
@@ -68,7 +70,6 @@ export const NewPlanPanel = (props: { cohort: Cohort, onClose: () => void, onBus
     const controls = useGenerationControls(placements);
     const { minOverlapHours, minGroupSize, maxGroupSize, groupCountRange, stats } = controls;
     const busy = creating;
-    useEffect(() => onBusyChange?.(busy), [busy, onBusyChange]);
 
     const trimmedName = name.trim();
     const canCreate = trimmedName.length > 0 && !busy;
@@ -77,24 +78,30 @@ export const NewPlanPanel = (props: { cohort: Cohort, onClose: () => void, onBus
         if (!canCreate) {
             return;
         }
+        // pressed once: the window takes a moment to leave, and a second press would make a second plan
         setCreating(true);
+        // The plan is made in the background: the window closes at once, and the toast shows how far along it is.
+        // What is made is what the preview showed, so the settings are read now, before the window goes away.
+        const making = progressToast.track(`${UI_STRINGS.PROGRESS_CREATING_PLAN} ${trimmedName}`, report =>
+            CECohortService.getInstance().createPlan(cohort, {
+                name: trimmedName,
+                minOverlapHours,
+                minGroupSize,
+                maxGroupSize,
+                groupCountRange
+            }, report));
+        onClose();
+        navigate(cohortPlansPath(cohort));
         try {
-            const plan = await progressToast.track(`${UI_STRINGS.PROGRESS_CREATING_PLAN} ${trimmedName}`, report =>
-                CECohortService.getInstance().createPlan(cohort, {
-                    name: trimmedName,
-                    minOverlapHours,
-                    minGroupSize,
-                    maxGroupSize,
-                    groupCountRange
-                }, report));
+            const plan = await making;
             notifications.success(`Plan ${plan.name} created.`);
-            onClose();
-            navigate(`/plan/${plan.id}`);
+            // the cohort page reads its plans again, which brings the new plan into the list; a new number each time, since
+            // this panel is gone by now and cannot know what the page's count has reached
+            setRefresh(Date.now());
         } catch (error) {
             console.error('Could not create plan.', error);
             notifications.error(`Could not create plan. ${error instanceof Error ? error.message : error}`);
-        } finally {
-            setCreating(false);
+            setRefresh(Date.now());
         }
     };
 
