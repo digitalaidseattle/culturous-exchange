@@ -125,11 +125,10 @@ export const AddStudentModal: React.FC<Props> = ({
         notifications.error(errorMessage);
         console.error('Adding student failed:', errors);
       } else {
-        throw new Error('woot');
-        // const savedStudent = await CEStudentService.getInstance().save(newStudent);
-        // onSubmit([savedStudent]);
-        // setSelectedProfiles([]);
-        // return [savedStudent];
+        const savedStudent = await CEStudentService.getInstance().save(newStudent);
+        onSubmit([savedStudent]);
+        setSelectedProfiles([]);
+        return [savedStudent];
       }
     }
   }
