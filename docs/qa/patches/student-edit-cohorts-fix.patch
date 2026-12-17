@@ -1,0 +1,42 @@
+diff --git a/src/api/ceStudentDao.test.ts b/src/api/ceStudentDao.test.ts
+new file mode 100644
+index 0000000..4567308
+--- /dev/null
++++ b/src/api/ceStudentDao.test.ts
+@@ -0,0 +1,19 @@
++import { describe, expect, it } from 'vitest';
++import { CEStudentDao } from './ceStudentDao';
++
++describe('CEStudentDao.mapEntity', () => {
++  it('drops view-only properties that are not columns of student', () => {
++    const row = {
++      id: 's1',
++      name: 'Test Student',
++      timeWindows: [{ id: 't1' }],
++      cohorts: [{ id: 'c1', name: 'Cohort 1' }],
++    } as any;
++
++    const json = CEStudentDao.getInstance().mapEntity(row);
++
++    expect(json).not.toHaveProperty('cohorts');
++    expect(json).not.toHaveProperty('timeWindows');
++    expect(json).toMatchObject({ id: 's1', name: 'Test Student' });
++  });
++});
+diff --git a/src/api/ceStudentDao.ts b/src/api/ceStudentDao.ts
+index 3a5244d..e6fef93 100644
+--- a/src/api/ceStudentDao.ts
++++ b/src/api/ceStudentDao.ts
+@@ -12,8 +12,11 @@ import { Cohort, Student } from "./types";
+ const DEFAULT_SELECT = '*, timewindow(*)';
+ 
+ function ENTITY_2_JSON(entity: Partial<Student>): any {
+-  const json = { ...entity };
++  const json: any = { ...entity };
+   delete json.timeWindows;
++  // 'cohorts' is a view-only property added by CEStudentListDao (Students table);
++  // there is no such column on student, so sending it makes the upsert fail (PGRST204).
++  delete json.cohorts;
+   return json;
+ }
+ 

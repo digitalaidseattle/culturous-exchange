@@ -28,3 +28,6 @@ coverage
 supabase/.branches/*
 supabase/.temp/*
 .env
+
+# generated QA upload files (docs/qa/generate-qa-data.mjs)
+docs/qa/generated/
