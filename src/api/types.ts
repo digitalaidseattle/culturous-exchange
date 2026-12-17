@@ -88,7 +88,7 @@ type Plan = Entity & {
     /** Whether this plan is active/enabled */
     active: boolean;
     note: string;
-    group_size?: number; // Optional, can be set to override default group size
+    group_size: number;
     placements: Placement[]
     groups: Group[];
     avg_country_count: number;

@@ -39,6 +39,7 @@ export const UI_STRINGS = {
   UNABLE_TO_VALIDATE_COHORT_NAME: 'Unable to validate cohort name.',
   SETTINGS: 'Settings',
   GROUP_SIZE: 'Group Size:',
+  GROUP_NUMBER: 'Number of Groups',
   GENERATION_METHOD: 'Generation Method',
   COUNTRIES: 'Countries: ',
   DURATION: 'Overlap (hr): ',

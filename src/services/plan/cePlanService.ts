@@ -14,6 +14,8 @@ import { SERVICE_ERRORS, UI_STRINGS } from '../../constants';
 import { CEPlacementService } from '../cePlacementService';
 import { CEGroupService } from "../group/ceGroupService";
 
+const DEFAULT_GROUP_SIZE = 10;
+
 class CEPlanService {
   private static instance: CEPlanService;
 
@@ -30,7 +32,7 @@ class CEPlanService {
       name: UI_STRINGS.NEW_PLAN,
       cohort_id: '',
       note: "",
-      group_size: 10,
+      group_size: DEFAULT_GROUP_SIZE,
       placements: [],
       groups: [],
       active: false,
@@ -113,6 +115,10 @@ class CEPlanService {
     return plan
   }
 
+  calculateNumberOfGroups(plan: Plan): number {
+    const placements = plan.placements ?? [];
+    return Math.ceil(placements.length / (plan.group_size ?? DEFAULT_GROUP_SIZE));
+  }
 }
 
 export { CEPlanService };

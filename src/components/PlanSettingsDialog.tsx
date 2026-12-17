@@ -19,6 +19,7 @@ import {
 import React, { useState } from "react";
 import { OptimizationStyle, Plan } from "../api/types";
 import { OPTIMIZATION_STYLES, UI_STRINGS } from '../constants';
+import { CEPlanService } from "../services/plan/cePlanService";
 
 interface Props {
   plan: Plan;
@@ -34,6 +35,8 @@ const PlanSettingsDialog: React.FC<Props> = ({
   plan,
 }) => {
 
+  const planService = CEPlanService.getInstance();
+
   const [updatedPlan, setUpdatedPlan] = useState<Plan>({ ...plan });
 
   function handleSubmit(event: React.FormEvent) {
@@ -41,10 +44,12 @@ const PlanSettingsDialog: React.FC<Props> = ({
     onSubmit(updatedPlan);
   }
 
-  function handleChange(_event: Event, newValue: number | number[]): void {
+  function handleSizeChange(_event: Event, newValue: number | number[]): void {
+    const newNumberGroups = Array.isArray(newValue) ? newValue[0] : newValue;
+    const newGroupSize = Math.ceil((updatedPlan.placements?.length ?? 0) / newNumberGroups);
     setUpdatedPlan({
       ...updatedPlan,
-      group_size: newValue as number
+      group_size: newGroupSize
     });
   }
 
@@ -97,7 +102,7 @@ const PlanSettingsDialog: React.FC<Props> = ({
                 id="group-size-label"
                 sx={{ bgcolor: 'background.paper', px: 0.5 }}
               >
-                {UI_STRINGS.GROUP_SIZE}
+                {UI_STRINGS.GROUP_NUMBER}
               </InputLabel>
               <Box
                 sx={{
@@ -113,13 +118,13 @@ const PlanSettingsDialog: React.FC<Props> = ({
               >
                 <Slider
                   aria-labelledby="group-size-label"
-                  value={updatedPlan.group_size ?? 10}
+                  value={planService.calculateNumberOfGroups(updatedPlan)}
                   step={1}
-                  min={5}
-                  max={15}
+                  min={3}
+                  max={10}
                   valueLabelDisplay="on"
                   marks={true}
-                  onChange={handleChange}
+                  onChange={handleSizeChange}
                 />
               </Box>
             </FormControl>

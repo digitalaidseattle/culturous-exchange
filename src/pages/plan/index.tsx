@@ -102,16 +102,23 @@ const PlanPage: React.FC = () => {
 
   async function handleSettingsChange(changed: Plan): Promise<void> {
     if (plan) {
+      const regenPlan: boolean = changed.group_size !== plan.group_size || changed.optimization_style !== plan.optimization_style;
       try {
         const updatedPlan = await planDao.update(plan!.id!, {
           name: changed.name,
           note: changed.note,
-          group_size: changed.group_size!,
+          group_size: changed.group_size,
           optimization_style: changed.optimization_style
         })
-        const seededPlan = await PlanGenerator.getInstance().run(updatedPlan)
-        setPlan(seededPlan)
-        notifications.success(`Plan ${changed.name} updated successfully`);
+        if (!regenPlan) {
+          setPlan(updatedPlan)
+          notifications.success(`Plan ${changed.name} updated successfully`);
+        } else {
+          setLoading(true)
+          const seededPlan = await PlanGenerator.getInstance().run(updatedPlan)
+          setPlan(seededPlan)
+          notifications.success(`Plan ${changed.name} updated successfully`);
+        }
       }
       catch (err) {
         notifications.error(`Error updating plan ${changed.name}: ${err}`);
