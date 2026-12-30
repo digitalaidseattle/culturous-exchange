@@ -77,6 +77,12 @@ describe('CETimeZoneService', () => {
         expect(url).toContain('location=Portland,%20OR,%20United States');
     });
 
+    it.each(['USA', 'us', ' U.S.A. ', 'United States of America'])('looks up %j as "United States"', async (country) => {
+        await service.getTimeZone('Portland', country, 'ME');
+        const url = fetchMock.mock.calls[0][0] as string;
+        expect(url.endsWith('location=Portland,%20ME,%20United States')).toBe(true);
+    });
+
     it('omits the state from the lookup location when absent', async () => {
         await service.getTimeZone('Cairo', 'Egypt');
         const url = fetchMock.mock.calls[0][0] as string;
