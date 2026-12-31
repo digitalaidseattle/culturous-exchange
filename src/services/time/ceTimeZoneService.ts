@@ -6,6 +6,7 @@
  */
 
 import { CEStudentDao } from "../../api/ceStudentDao";
+import { UNITED_STATES, isUnitedStates } from "../../utils/country";
 
 function normalize(value: string | undefined | null): string {
   return (value ?? '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -49,9 +50,12 @@ export class CETimeZoneService {
 
   async lookupTimeZone(city: string, country: string, state?: string): Promise<{ timezone: string, offset: number }> {
     const trimmedState = (state ?? '').trim();
+    // The API ignores the state for spellings such as "USA" and can match a
+    // city of the same name in another state or country.
+    const lookupCountry = isUnitedStates(country) ? UNITED_STATES : country;
     const location = trimmedState
-      ? `${city},%20${trimmedState},%20${country}`
-      : `${city},%20${country}`;
+      ? `${city},%20${trimmedState},%20${lookupCountry}`
+      : `${city},%20${lookupCountry}`;
     const resp = await fetch(`https://api.ipgeolocation.io/timezone?apiKey=${import.meta.env.VITE_IPGEOLOCATION_KEY}&location=${location}`);
 
     if (!resp.ok) {
